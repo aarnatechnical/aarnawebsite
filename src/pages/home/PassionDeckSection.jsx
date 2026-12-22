@@ -65,11 +65,13 @@ const JOURNEY_CHAPTERS = [
     lead: 'February 2025 · VBIT Hyderabad',
     body: (
       <>
-        A movement began with <strong className="text-paper font-bold">CSB</strong> and a shared
+        A movement began with <strong className="text-paper font-bold">CSBS</strong> and a shared
         vision: turning student passions into profits. Founded by{' '}
-        <strong className="text-paper font-bold">S. Neeraj and T. Aditya</strong>, under the
-        mentorship of <strong className="text-paper font-bold">Mrs. K. Keerthana</strong>, Aarna
-        was born.
+        <strong className="text-paper font-bold">
+          Computer Science and Business Systems (CSBS) students
+        </strong>
+        , under the mentorship of <strong className="text-paper font-bold">Mrs. K. Keerthana</strong>,
+        Aarna was born.
       </>
     ),
     accentHex: '#E03E2D',

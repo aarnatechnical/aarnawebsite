@@ -34,9 +34,9 @@ const HERO_CARDS_LEFT = [
     restRotate: -6,
     burstFrom: { x: 320, y: 175, rotate: -18, scale: 0.28 },
     scrollTo: { x: -58, y: -135, rotate: -9 },
-    posClass: 'top-3 left-4 xl:left-6 w-[176px] lg:w-[192px] xl:w-[232px]',
-    noteClass: 'top-5 left-[226px] xl:left-[264px]',
-    arrowFlip: false,
+    posClass: 'top-2 left-3 xl:left-5 w-[211px] lg:w-[230px] xl:w-[264px]',
+    noteClass: 'top-5 left-[248px] xl:left-[288px]',
+    arrowDir: 'left',
     delay: 0.22,
   },
   {
@@ -51,9 +51,9 @@ const HERO_CARDS_LEFT = [
     restRotate: 4,
     burstFrom: { x: 280, y: 18, rotate: 16, scale: 0.24 },
     scrollTo: { x: -42, y: -88, rotate: 7 },
-    posClass: 'top-[35%] left-4 xl:left-6 w-[170px] lg:w-[184px] xl:w-[216px]',
-    noteClass: 'top-[55%] left-8 xl:left-14',
-    arrowFlip: true,
+    posClass: 'top-[33%] left-3 xl:left-5 w-[204px] lg:w-[221px] xl:w-[252px]',
+    noteClass: 'top-[55.5%] left-6 xl:left-10',
+    arrowDir: 'up-left',
     delay: 0.3,
   },
   {
@@ -68,9 +68,9 @@ const HERO_CARDS_LEFT = [
     restRotate: -3.5,
     burstFrom: { x: 310, y: -165, rotate: -15, scale: 0.28 },
     scrollTo: { x: -64, y: -48, rotate: -8 },
-    posClass: 'bottom-6 left-4 xl:left-8 w-[176px] lg:w-[192px] xl:w-[232px]',
-    noteClass: 'bottom-6 left-[198px] xl:left-[264px]',
-    arrowFlip: true,
+    posClass: 'bottom-4 left-3 xl:left-5 w-[211px] lg:w-[230px] xl:w-[264px]',
+    noteClass: 'bottom-2 left-[244px] xl:left-[288px]',
+    arrowDir: 'down-left',
     delay: 0.38,
   },
 ];
@@ -89,9 +89,9 @@ const HERO_CARDS_RIGHT = [
     restRotate: 5.5,
     burstFrom: { x: -320, y: 175, rotate: 18, scale: 0.28 },
     scrollTo: { x: 58, y: -135, rotate: 9 },
-    posClass: 'top-3 right-5 xl:right-6 w-[124px] lg:w-[132px] xl:w-[156px]',
-    noteClass: 'top-5 right-[156px] xl:right-[190px] text-right',
-    arrowFlip: false,
+    posClass: 'top-0 right-4 xl:right-6 w-[149px] lg:w-[158px] xl:w-[186px]',
+    noteClass: 'top-4 right-[180px] xl:right-[218px] text-right',
+    arrowDir: 'right',
     delay: 0.25,
   },
   {
@@ -106,9 +106,9 @@ const HERO_CARDS_RIGHT = [
     restRotate: -3.5,
     burstFrom: { x: -280, y: 18, rotate: -16, scale: 0.24 },
     scrollTo: { x: 42, y: -88, rotate: -7 },
-    posClass: 'top-[40%] right-4 xl:right-6 w-[174px] lg:w-[186px] xl:w-[218px]',
-    noteClass: 'top-[63.5%] right-8 xl:right-12 text-right',
-    arrowFlip: true,
+    posClass: 'top-[44%] right-3 xl:right-5 w-[209px] lg:w-[223px] xl:w-[254px]',
+    noteClass: 'top-[52%] right-[240px] xl:right-[280px] text-right',
+    arrowDir: 'right',
     delay: 0.33,
   },
   {
@@ -124,9 +124,9 @@ const HERO_CARDS_RIGHT = [
     restRotate: 3.5,
     burstFrom: { x: -310, y: -165, rotate: 15, scale: 0.28 },
     scrollTo: { x: 64, y: -48, rotate: 8 },
-    posClass: 'bottom-4 right-4 xl:right-8 w-[174px] lg:w-[188px] xl:w-[226px]',
-    noteClass: 'bottom-4 right-[200px] xl:right-[258px] text-right',
-    arrowFlip: true,
+    posClass: 'bottom-2 right-3 xl:right-5 w-[209px] lg:w-[226px] xl:w-[260px]',
+    noteClass: 'bottom-2 right-[244px] xl:right-[284px] text-right',
+    arrowDir: 'down-right',
     delay: 0.41,
   },
 ];
@@ -184,9 +184,14 @@ function DoodleSparkle({ className = '', delay = 0 }) {
   );
 }
 
-function CurvedNote({ note, side = 'left', flip = false, scrollProgress, introReady = true, className = '' }) {
+function CurvedNote({ note, arrowDir = 'left', scrollProgress, introReady = true, className = '' }) {
   const noteOpacity = useTransform(scrollProgress, [0, 0.36], [1, 0]);
   const noteY = useTransform(scrollProgress, [0, 0.4], [0, -26]);
+
+  const isUp = arrowDir === 'up-left' || arrowDir === 'up-right';
+  const isRightSide = arrowDir === 'right' || arrowDir === 'down-right' || arrowDir === 'up-right';
+  const isDownFlip = arrowDir === 'down-left' || arrowDir === 'down-right';
+
   return (
     <motion.div
       style={{ opacity: noteOpacity, y: noteY }}
@@ -197,29 +202,61 @@ function CurvedNote({ note, side = 'left', flip = false, scrollProgress, introRe
         initial={{ opacity: 0, scale: 0.85, y: 12 }}
         animate={introReady ? { opacity: 1, scale: 1, y: 0 } : { opacity: 0, scale: 0.85, y: 12 }}
         transition={{ delay: 0.72, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        className={`flex items-center gap-1.5 ${side === 'right' ? 'flex-row-reverse' : 'flex-row'
-          }`}
+        className={`flex items-center gap-1.5 ${
+          isUp
+            ? arrowDir === 'up-right'
+              ? 'flex-row-reverse items-start'
+              : 'flex-row items-start'
+            : isRightSide
+              ? 'flex-row-reverse'
+              : 'flex-row'
+        }`}
       >
-        <svg
-          viewBox="0 0 38 24"
-          fill="none"
-          className={`w-7 h-5 shrink-0 text-ink/75 ${side === 'right' ? 'scale-x-[-1]' : ''} ${flip ? 'scale-y-[-1]' : ''
+        {isUp ? (
+          <svg
+            viewBox="0 0 28 36"
+            fill="none"
+            className={`w-6 h-7 shrink-0 -mt-2 text-ink/75 ${
+              arrowDir === 'up-right' ? 'scale-x-[-1]' : ''
             }`}
-        >
-          <path
-            d="M35 6 C 24 18, 14 19, 4 11"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-          />
-          <path
-            d="M9 9 L 3.5 11 L 6 17"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+          >
+            <path
+              d="M22 33 C 14 23, 12 14, 13 4"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+            />
+            <path
+              d="M8 9 L 13 3.5 L 18 9.5"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        ) : (
+          <svg
+            viewBox="0 0 38 24"
+            fill="none"
+            className={`w-7 h-5 shrink-0 text-ink/75 ${isRightSide ? 'scale-x-[-1]' : ''} ${
+              isDownFlip ? 'scale-y-[-1]' : ''
+            }`}
+          >
+            <path
+              d="M35 6 C 24 18, 14 19, 4 11"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+            />
+            <path
+              d="M9 9 L 3.5 11 L 6 17"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
+        )}
         <span className="font-hand text-[19px] leading-[1.08] text-ink/90 max-w-[132px]">
           {note}
         </span>
@@ -521,7 +558,7 @@ export default function HomePage({
         onPointerLeave={handleHeroPointerLeave}
         className="grid-paper relative pt-22 sm:pt-26 pb-8 lg:min-h-[calc(100svh-8px)] flex flex-col justify-between overflow-x-clip"
       >
-        <div className="max-w-[1440px] w-full min-w-0 mx-auto px-4 sm:px-6 relative flex-1 flex flex-col justify-center lg:min-h-[640px] xl:min-h-[690px]">
+        <div className="max-w-[1440px] w-full min-w-0 mx-auto px-4 sm:px-6 relative flex-1 flex flex-col justify-center lg:min-h-[720px] xl:min-h-[780px]">
           {/* DESKTOP 6 TILTED POLAROID CARDS — start BEHIND quote (z-10), burst outward on refresh, pop to front on hover (z-40)! */}
           <div className="hidden lg:block pointer-events-none">
             {HERO_CARDS_LEFT.map((card) => (
@@ -537,8 +574,7 @@ export default function HomePage({
                 />
                 <CurvedNote
                   note={card.note}
-                  side="left"
-                  flip={card.arrowFlip}
+                  arrowDir={card.arrowDir}
                   scrollProgress={heroScroll}
                   introReady={introReady}
                   className={`hidden xl:flex absolute ${card.noteClass}`}
@@ -560,8 +596,7 @@ export default function HomePage({
                 />
                 <CurvedNote
                   note={card.note}
-                  side="right"
-                  flip={card.arrowFlip}
+                  arrowDir={card.arrowDir}
                   scrollProgress={heroScroll}
                   introReady={introReady}
                   className={`hidden xl:flex absolute ${card.noteClass}`}
@@ -572,7 +607,7 @@ export default function HomePage({
           </div>
 
           {/* CENTERED EDITORIAL QUOTE STACK (sits at z-20 so cards literally burst out from BEHIND the quote!) */}
-          <div className="relative z-20 w-full min-w-0 max-w-[560px] xl:max-w-[660px] mx-auto text-center pt-3 pb-4 lg:py-8">
+          <div className="relative z-20 w-full min-w-0 max-w-[560px] xl:max-w-[600px] mx-auto text-center pt-3 pb-4 lg:py-8">
             {/* Centered Quote Headline + Animated Lime Highlighter Brush Sweep */}
             <motion.div
               style={{ y: headlineY, scale: headlineScale, opacity: headlineOpacity }}
@@ -687,7 +722,7 @@ export default function HomePage({
             </motion.div>
 
             {/* Mobile Contained 2-Column Staggered Mini-Collage (counter-parallax, zero horizontal overflow!) */}
-            <div className="lg:hidden mt-10 w-full max-w-[440px] mx-auto">
+            <div className="lg:hidden mt-10 w-full max-w-[480px] mx-auto">
               <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.18em] text-ink-muted mb-4 px-0.5">
                 <span>Inside AARNA</span>
                 <span>Tap any moment</span>

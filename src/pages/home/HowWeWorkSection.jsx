@@ -315,24 +315,6 @@ function BeatPlate({ beat, index, activeIndex, onFocusBeat, innerRef }) {
           </span>
           {beat.bodyEnd}
         </p>
-
-        {/* Metadata Chips (slide gently in on active beat) */}
-        <div className="mt-4 flex flex-wrap gap-1.5 sm:gap-2">
-          {beat.tags.map((tag, tIdx) => (
-            <motion.span
-              key={tag}
-              initial={false}
-              animate={{
-                opacity: isActive ? 1 : 0.62,
-                y: isActive ? 0 : 3,
-              }}
-              transition={{ delay: tIdx * 0.04, duration: 0.28 }}
-              className="px-2.5 py-1 rounded-full bg-paper-soft border border-ink/8 text-[10px] font-semibold tracking-[0.04em] text-ink/80"
-            >
-              {tag}
-            </motion.span>
-          ))}
-        </div>
       </motion.div>
     </div>
   );

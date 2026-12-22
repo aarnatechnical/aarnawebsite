@@ -36,28 +36,26 @@ const ACHIEVEMENT_METRICS = [
   {
     id: 'attendance',
     label: 'Total Event Attendance',
-    note: 'Approx. 1,000 to 1,200 people across Skill Quest & Ishanya.',
+    note: '1,200+ attendees across Skill Quest & Ishanya.',
     colorClass: 'text-ink',
     format: (p) => {
-      if (p <= 0.01) return '0';
-      const low = Math.round(p * 1000).toLocaleString();
-      const high = Math.round(p * 1200).toLocaleString();
-      return `${low}–${high}`;
+      if (p <= 0.01) return '0+';
+      const val = Math.round(p * 1200).toLocaleString();
+      return `${val}+`;
     },
-    finalText: '1,000–1,200',
+    finalText: '1,200+',
   },
   {
     id: 'funding',
     label: 'EA Event Funding',
-    note: 'Secured ₹30,000 to ₹50,000 from EA from the events.',
+    note: 'Secured ₹50K+ from EA across our events.',
     colorClass: 'text-cobalt',
     format: (p) => {
-      if (p <= 0.01) return '₹0K';
-      const low = Math.round(p * 30);
-      const high = Math.round(p * 50);
-      return `₹${low}–${high}K`;
+      if (p <= 0.01) return '₹0K+';
+      const val = Math.round(p * 50);
+      return `₹${val}K+`;
     },
-    finalText: '₹30–50K',
+    finalText: '₹50K+',
   },
   {
     id: 'benchmark',
@@ -73,15 +71,14 @@ const ACHIEVEMENT_METRICS = [
   {
     id: 'reach',
     label: 'Social Media Reach',
-    note: 'Reached approx. 20K to 30K across our tenure campaigns.',
+    note: 'Reached 185,645+ across our tenure campaigns.',
     colorClass: 'text-emerald',
     format: (p) => {
-      if (p <= 0.01) return '0K';
-      const low = Math.round(p * 20);
-      const high = Math.round(p * 30);
-      return `${low}K–${high}K`;
+      if (p <= 0.01) return '0+';
+      const val = Math.round(p * 185645).toLocaleString();
+      return `${val}+`;
     },
-    finalText: '20K–30K',
+    finalText: '185,645+',
   },
 ];
 

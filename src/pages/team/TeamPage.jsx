@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
 import { teamGroupPhotoDefault } from '../../data/aarnaData';
 import {
   teamFilterOptions,
@@ -10,119 +9,158 @@ import TeamSectionCard from './TeamSectionCard';
 import InkReveal from '../../components/motion/InkReveal';
 import './TeamPage.css';
 
-function MemberDetailSheet({ selection, onClose, onJumpToPortfolioWing }) {
-  useEffect(() => {
-    if (!selection) return undefined;
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selection, onClose]);
+function MemberDetailWindow({ selection, onClose, onJumpToPortfolioWing, onOpenApply }) {
+  const dialogRef = useRef(null);
+  const pressedOutsideRef = useRef(false);
+  const [failedPhotoSrc, setFailedPhotoSrc] = useState(null);
 
   const member = selection?.member;
   const section = selection?.section;
   const photoSrc = selection?.photoSrc;
   const displayName = member?.name || 'Name TBA';
+  const showPhoto = Boolean(photoSrc) && failedPhotoSrc !== photoSrc;
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    if (selection && member && section) {
+      if (!dialog.open) {
+        dialog.showModal();
+      }
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [selection, member, section]);
+
+  // Progressive enhancement fallback for browsers lacking <dialog closedby="any">
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return undefined;
+
+    const isOutside = (e) => {
+      const r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    const onPointerDown = (e) => {
+      pressedOutsideRef.current = isOutside(e);
+    };
+    const onPointerUp = (e) => {
+      if (pressedOutsideRef.current && isOutside(e)) {
+        dialog.close();
+      }
+      pressedOutsideRef.current = false;
+    };
+    dialog.addEventListener('pointerdown', onPointerDown);
+    dialog.addEventListener('pointerup', onPointerUp);
+    return () => {
+      dialog.removeEventListener('pointerdown', onPointerDown);
+      dialog.removeEventListener('pointerup', onPointerUp);
+    };
+  }, []);
 
   return (
-    <AnimatePresence>
+    <dialog
+      ref={dialogRef}
+      closedby="any"
+      aria-labelledby="tp-member-window-title"
+      onClose={() => {
+        if (dialogRef.current) dialogRef.current.returnValue = '';
+        onClose();
+      }}
+      className="tp-member-dialog m-auto w-[min(94vw,540px)] h-[min(86dvh,740px)] max-w-none max-h-none p-0 rounded-[28px] bg-[#0e0e10] text-paper border border-white/15 shadow-[0_32px_80px_rgba(0,0,0,0.65)] overflow-hidden"
+    >
       {selection && member && section && (
-        <motion.div
-          key="tp-member-modal"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) onClose();
-          }}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-[105] bg-ink/72 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4"
-        >
-          <motion.div
-            initial={{ y: 40, opacity: 0, scale: 0.97 }}
-            animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: 32, opacity: 0, scale: 0.97 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 30 }}
-            className="w-full sm:max-w-md rounded-t-[28px] sm:rounded-[28px] bg-ink text-paper border border-white/14 shadow-2xl overflow-hidden"
+        <div className="relative w-full h-full overflow-hidden bg-[#121216]">
+          {/* Full-bleed member photo filling the window */}
+          {showPhoto ? (
+            <img
+              src={photoSrc}
+              alt={displayName}
+              onError={() => setFailedPhotoSrc(photoSrc)}
+              className="absolute inset-0 w-full h-full object-cover object-top"
+            />
+          ) : (
+            <div
+              className="absolute inset-0 w-full h-full flex items-center justify-center bg-gradient-to-b from-[#1e293b] to-[#0f172a] text-white/25"
+              aria-hidden="true"
+            >
+              <svg className="w-40 h-40" viewBox="0 0 64 64" fill="currentColor">
+                <circle cx="32" cy="24" r="12" />
+                <path d="M12 56c0-11 9-18 20-18s20 7 20 18v2H12v-2z" />
+              </svg>
+            </div>
+          )}
+
+          {/* Top & bottom editorial gradient scrims for crisp readability over photo */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/92 via-black/30 to-black/35"
+          />
+
+          {/* Top-right Close button on the image */}
+          <button
+            type="button"
+            autoFocus
+            onClick={onClose}
+            aria-label="Close member window"
+            className="absolute top-4 right-4 z-20 w-10 h-10 rounded-full bg-black/55 hover:bg-vermilion text-white border border-white/25 backdrop-blur-md flex items-center justify-center text-xl leading-none transition-colors cursor-pointer"
           >
-            <div className="sm:hidden flex justify-center pt-3 pb-1" aria-hidden="true">
-              <span className="w-10 h-1 rounded-full bg-white/25" />
+            &times;
+          </button>
+
+          {/* Top-left subtle member ID & Wing chip */}
+          <div className="absolute top-4 left-4 z-10 flex items-center gap-2 pointer-events-none">
+            <span className="px-3 py-1 rounded-full bg-black/55 backdrop-blur-md border border-white/20 text-[10px] font-bold uppercase tracking-[0.16em] text-[#D4FF3F] tabular-nums">
+              {member.id}
+            </span>
+          </div>
+
+          {/* Bottom overlay ON the image: Name, Role & 2 Action Buttons */}
+          <div className="absolute inset-x-0 bottom-0 z-10 p-5 sm:p-7">
+            <p className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#60a5fa] mb-1">
+              {section.title}
+            </p>
+            <h1
+              id="tp-member-window-title"
+              className="font-sans font-extrabold text-2xl sm:text-3xl tracking-[-0.03em] text-white leading-tight"
+            >
+              {displayName}
+            </h1>
+            <p className="font-serif italic text-xl sm:text-2xl text-white/95 mt-0.5 leading-snug">
+              {member.role}
+            </p>
+            <p className="text-xs sm:text-sm text-white/78 mt-2 leading-relaxed line-clamp-2">
+              {member.bio || `${member.role} in ${section.title}.`}
+            </p>
+
+            {/* 2 Buttons overlaid cleanly on the image */}
+            <div className="mt-5 grid grid-cols-2 gap-2.5 sm:gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onJumpToPortfolioWing(section.portfolioId || 'portfolios');
+                }}
+                className="px-4 py-3 rounded-full bg-white text-ink hover:bg-[#D4FF3F] font-semibold text-xs sm:text-sm text-center transition-colors cursor-pointer whitespace-nowrap"
+              >
+                {section.portfolioId ? 'Wing Portfolio' : 'All Portfolios'} &rarr;
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenApply();
+                }}
+                className="px-4 py-3 rounded-full bg-vermilion hover:bg-cobalt text-white font-semibold text-xs sm:text-sm text-center transition-colors cursor-pointer whitespace-nowrap"
+              >
+                Join AARNA &#8599;
+              </button>
             </div>
-
-            <div className="p-6 sm:p-7">
-              <div className="flex items-start justify-between gap-4 mb-5">
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-16 h-16 shrink-0 rounded-2xl overflow-hidden border border-white/15 bg-[#f1f5f9] flex items-center justify-center text-[#94a3b8]">
-                    {photoSrc ? (
-                      <img
-                        src={photoSrc}
-                        alt={displayName}
-                        className="w-full h-full object-cover object-top"
-                      />
-                    ) : (
-                      <svg className="w-10 h-10" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true">
-                        <circle cx="32" cy="24" r="12" />
-                        <path d="M12 56c0-11 9-18 20-18s20 7 20 18v2H12v-2z" />
-                      </svg>
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-ochre tabular-nums">
-                      {member.id}
-                    </span>
-                    <h3 className="font-sans font-bold text-xl text-paper leading-tight truncate">
-                      {displayName}
-                    </h3>
-                    <p className="text-xs font-semibold text-[#60a5fa] mt-0.5 truncate">
-                      {member.role}
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  aria-label="Close member details"
-                  className="w-8 h-8 shrink-0 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-lg cursor-pointer"
-                >
-                  &times;
-                </button>
-              </div>
-
-              <p className="text-sm text-ink-dark-muted leading-relaxed mb-5">
-                {member.bio || `${member.role} in ${section.title}.`}
-              </p>
-
-              <div className="flex items-center justify-between gap-3 pt-4 border-t border-white/10">
-                <span className="text-xs font-semibold text-paper/75 truncate">
-                  {section.title}
-                </span>
-                {section.portfolioId ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onClose();
-                      onJumpToPortfolioWing(section.portfolioId);
-                    }}
-                    className="shrink-0 px-4 py-2 rounded-full bg-[#2563eb] hover:bg-vermilion text-white font-semibold text-xs transition-colors cursor-pointer"
-                  >
-                    Wing Portfolio &rarr;
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={onClose}
-                    className="shrink-0 px-4 py-2 rounded-full border border-white/20 hover:bg-white/10 text-paper font-semibold text-xs transition-colors cursor-pointer"
-                  >
-                    Close
-                  </button>
-                )}
-              </div>
-            </div>
-          </motion.div>
-        </motion.div>
+          </div>
+        </div>
       )}
-    </AnimatePresence>
+    </dialog>
   );
 }
 
@@ -353,11 +391,12 @@ export default function TeamPage({
         </div>
       </div>
 
-      {/* Team-page-scoped member detail modal (covers all #001 – #046 without modifying Modals.jsx) */}
-      <MemberDetailSheet
+      {/* Team-page-scoped full-window member showcase */}
+      <MemberDetailWindow
         selection={selectedMember}
         onClose={() => setSelectedMember(null)}
         onJumpToPortfolioWing={onJumpToPortfolioWing}
+        onOpenApply={onOpenApply}
       />
     </section>
   );

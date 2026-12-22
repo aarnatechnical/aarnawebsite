@@ -54,62 +54,113 @@ export default function LanyardBadge({
   photoSrc,
   photoId,
   onSelect,
+  badgeRef,
+  onHoverChange,
 }) {
   const [failedSrc, setFailedSrc] = useState(null);
 
-  const isRed = index % 2 === 0;
-  const tiltDeg = isRed ? -1.5 : 1.5;
-  const strapClass = isRed ? 'tp-strap tp-strap-red' : 'tp-strap tp-strap-blue';
+  // Red, Blue, Red pattern across cards (0: red, 1: blue, 2: red, ...)
+  const isBlue = index % 3 === 1;
+  const strapClass = isBlue ? 'tp-strap tp-strap-blue' : 'tp-strap tp-strap-red';
   const showImage = Boolean(photoSrc) && failedSrc !== photoSrc;
   const displayName = member.name || 'Name TBA';
+  const gradId = `tpMetal-${member.id.replace(/\W+/g, '')}-${index}`;
 
   return (
     <div
+      ref={badgeRef}
       className="tp-lanyard-wrap"
-      style={{ transform: `rotate(${tiltDeg}deg)` }}
+      data-card-index={index}
+      onMouseEnter={() => onHoverChange?.(index, true)}
+      onMouseLeave={() => onHoverChange?.(index, false)}
     >
-      {/* Woven fabric lanyard strap anchored flush from top edge of viewport */}
-      <div className={strapClass} aria-hidden="true" />
+      {/* Woven fabric lanyard strap with central stitch & folded clasp loop */}
+      <div className={strapClass} aria-hidden="true">
+        <span className="tp-strap-fold" />
+      </div>
 
-      {/* Realistic metallic silver clasp / swivel clip */}
+      {/* Realistic brushed metallic swivel clasp / D-ring connector */}
       <svg
-        className="w-8 h-7 -mt-1 -mb-2 relative z-10 pointer-events-none"
-        viewBox="0 0 32 28"
+        className="tp-metal-clasp"
+        viewBox="0 0 40 44"
         fill="none"
         aria-hidden="true"
       >
         <defs>
-          <linearGradient id={`tpMetal-${member.id.replace(/\W+/g, '')}`} x1="0" y1="0" x2="32" y2="28" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#f3f4f6" />
-            <stop offset="45%" stopColor="#b8bec7" />
-            <stop offset="100%" stopColor="#6b7280" />
+          <linearGradient id={`${gradId}-body`} x1="6" y1="2" x2="34" y2="42" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#f8fafc" />
+            <stop offset="32%" stopColor="#cbd5e1" />
+            <stop offset="65%" stopColor="#94a3b8" />
+            <stop offset="100%" stopColor="#475569" />
+          </linearGradient>
+          <linearGradient id={`${gradId}-inner`} x1="12" y1="14" x2="28" y2="34" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stopColor="#e2e8f0" />
+            <stop offset="50%" stopColor="#64748b" />
+            <stop offset="100%" stopColor="#334155" />
           </linearGradient>
         </defs>
+        {/* Upper D-ring / buckle loop holding the lanyard strap */}
         <rect
-          x="7"
-          y="1"
-          width="18"
-          height="8"
+          x="8"
+          y="2"
+          width="24"
+          height="13"
+          rx="3.5"
+          fill="none"
+          stroke={`url(#${gradId}-body)`}
+          strokeWidth="3.2"
+        />
+        <rect
+          x="10.5"
+          y="5.5"
+          width="19"
+          height="5.5"
           rx="2"
-          fill={`url(#tpMetal-${member.id.replace(/\W+/g, '')})`}
-          stroke="#6b7280"
-          strokeWidth="1.1"
+          fill="rgba(15,23,42,0.16)"
+        />
+        {/* Swivel neck */}
+        <rect
+          x="15.5"
+          y="13"
+          width="9"
+          height="6"
+          rx="1.5"
+          fill={`url(#${gradId}-body)`}
+          stroke="#475569"
+          strokeWidth="0.9"
+        />
+        {/* Stamped clasp plate + concentric rivet */}
+        <rect
+          x="12"
+          y="17.5"
+          width="16"
+          height="22"
+          rx="3.2"
+          fill={`url(#${gradId}-body)`}
+          stroke="#475569"
+          strokeWidth="1"
         />
         <circle
-          cx="16"
-          cy="14"
-          r="4.4"
-          fill="none"
-          stroke="#9ca3af"
-          strokeWidth="2.2"
+          cx="20"
+          cy="25"
+          r="4.2"
+          fill={`url(#${gradId}-inner)`}
+          stroke="#334155"
+          strokeWidth="0.9"
         />
-        <path
-          d="M13 18 C 11 26, 21 26, 19 18"
-          fill="none"
-          stroke="#6b7280"
-          strokeWidth="2.4"
-          strokeLinecap="round"
+        <circle cx="20" cy="25" r="1.7" fill="#f8fafc" />
+        {/* Lower tongue gripping into the ID card slot */}
+        <rect
+          x="14.5"
+          y="33.5"
+          width="11"
+          height="8"
+          rx="2"
+          fill={`url(#${gradId}-inner)`}
+          stroke="#334155"
+          strokeWidth="0.8"
         />
+        <line x1="15" y1="20" x2="25" y2="20" stroke="rgba(255,255,255,0.65)" strokeWidth="1" strokeLinecap="round" />
       </svg>
 
       {/* White rounded plastic badge holder */}
@@ -117,7 +168,9 @@ export default function LanyardBadge({
         <button
           type="button"
           onClick={() => onSelect(member, photoSrc)}
-          className="tp-badge-holder"
+          onFocus={() => onHoverChange?.(index, true)}
+          onBlur={() => onHoverChange?.(index, false)}
+          className="tp-badge-holder group"
           aria-label={`View ${displayName}, ${member.role}, ${member.id}`}
         >
           {/* Punch holes & horizontal slot */}
@@ -134,7 +187,7 @@ export default function LanyardBadge({
               AARNA
             </p>
 
-            {/* 2. Tiny uppercase label MEMBER #001 – #046 */}
+            {/* 2. Tiny uppercase label MEMBER #001 – #045 */}
             <p className="text-[8px] font-bold uppercase tracking-[0.14em] text-[#6b7280] mt-1 mb-2.5 tabular-nums">
               {member.id}
             </p>
@@ -153,6 +206,11 @@ export default function LanyardBadge({
               ) : (
                 <PortraitPlaceholder />
               )}
+
+              {/* Subtle View Profile interaction pill revealed on hover/focus */}
+              <span className="tp-view-profile" aria-hidden="true">
+                View Profile &#8599;
+              </span>
             </div>
 
             {/* 4. Bold member name */}
