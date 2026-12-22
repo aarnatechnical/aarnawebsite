@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MotionConfig, motion, useScroll, useSpring } from 'framer-motion';
-import { galleryPhotos } from './data/galleryPhotos';
+import { allGalleryPhotos, galleryPhotos, galleryWallPhotos } from './data/galleryPhotos';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import HomePage from './pages/home/HomePage';
@@ -229,7 +229,7 @@ export default function App() {
     (delta) => {
       setActiveModal((prev) => {
         if (!prev || prev.type !== 'lightbox') return prev;
-        const len = galleryPhotos.length;
+        const len = allGalleryPhotos.length;
         const nextIdx = (((prev.idx + delta) % len) + len) % len;
         return { type: 'lightbox', idx: nextIdx };
       });
@@ -315,6 +315,8 @@ export default function App() {
         {activeRoute === 'gallery' && (
           <GalleryPage
             galleryItems={galleryPhotos}
+            wallItems={galleryWallPhotos}
+            allItems={allGalleryPhotos}
             onOpenLightbox={(idx) => setActiveModal({ type: 'lightbox', idx })}
             onNavigate={navigateTo}
           />
@@ -342,7 +344,7 @@ export default function App() {
         onJumpToPortfolioWing={jumpToPortfolioWing}
         onJumpToTeamWing={jumpToTeamWing}
         onOpenConnect={(ideaId) => setActiveModal({ type: 'connect', ideaId })}
-        galleryItems={galleryPhotos}
+        galleryItems={allGalleryPhotos}
         onChangeLightboxIndex={handleChangeLightboxIndex}
       />
     </MotionConfig>

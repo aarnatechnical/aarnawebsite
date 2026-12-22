@@ -32,7 +32,7 @@ function ScrollZoomTile({ item, aspectClass, onOpen }) {
         alt={item.title}
         loading="lazy"
         style={{ scale, y: rawY }}
-        className="w-full h-full object-cover will-change-transform"
+        className="w-full h-full object-cover object-[center_20%] will-change-transform"
       />
       <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-transparent opacity-0 group-hover:opacity-100 group-active:opacity-100 transition-opacity duration-300 pointer-events-none" />
       <div className="absolute bottom-2.5 left-2.5 right-2.5 flex items-end justify-between gap-2 opacity-0 translate-y-1.5 group-hover:opacity-100 group-hover:translate-y-0 group-active:opacity-100 group-active:translate-y-0 transition-all duration-300 pointer-events-none">
@@ -57,31 +57,59 @@ function splitIntoColumns(items, colCount) {
 }
 
 const ASPECT_CYCLE = [
-  'aspect-[4/4]',
-  'aspect-[4/5]',
+  'aspect-[4/3]',
   'aspect-[5/4]',
-  'aspect-[4/5]',
-  'aspect-[4/4]',
+  'aspect-[16/10]',
+  'aspect-[4/3]',
+  'aspect-[5/4]',
 ];
 
 export default function GalleryPage({
   galleryItems,
+  wallItems = galleryItems,
+  allItems,
   onOpenLightbox,
   onNavigate,
 }) {
-  const indexedItems = useMemo(
-    () => galleryItems.map((item, idx) => ({ ...item, origIdx: idx })),
-    [galleryItems]
+  const lightboxList = useMemo(
+    () => allItems || galleryItems,
+    [allItems, galleryItems]
+  );
+
+  const indexByImg = useMemo(() => {
+    const map = new Map();
+    lightboxList.forEach((item, idx) => {
+      if (!map.has(item.img)) map.set(item.img, idx);
+    });
+    return map;
+  }, [lightboxList]);
+
+  const indexedStripItems = useMemo(
+    () =>
+      galleryItems.map((item, idx) => ({
+        ...item,
+        origIdx: indexByImg.get(item.img) ?? idx,
+      })),
+    [galleryItems, indexByImg]
+  );
+
+  const indexedWallItems = useMemo(
+    () =>
+      wallItems.map((item, idx) => ({
+        ...item,
+        origIdx: indexByImg.get(item.img) ?? idx,
+      })),
+    [wallItems, indexByImg]
   );
 
   // Split filmstrip rows evenly
-  const mid = Math.ceil(indexedItems.length / 2);
-  const row1Base = indexedItems.slice(0, mid);
-  const row2Base = indexedItems.slice(mid).length > 0 ? indexedItems.slice(mid) : row1Base;
+  const mid = Math.ceil(indexedStripItems.length / 2);
+  const row1Base = indexedStripItems.slice(0, mid);
+  const row2Base = indexedStripItems.slice(mid).length > 0 ? indexedStripItems.slice(mid) : row1Base;
 
   // Columns for responsive staggered grid (2 mobile, 5 desktop)
-  const desktopCols = useMemo(() => splitIntoColumns(indexedItems, 5), [indexedItems]);
-  const mobileCols = useMemo(() => splitIntoColumns(indexedItems, 2), [indexedItems]);
+  const desktopCols = useMemo(() => splitIntoColumns(indexedWallItems, 5), [indexedWallItems]);
+  const mobileCols = useMemo(() => splitIntoColumns(indexedWallItems, 2), [indexedWallItems]);
 
   const renderStripItem = (item, keySuffix) => (
     <button
@@ -171,7 +199,7 @@ export default function GalleryPage({
           <InkReveal className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-10 sm:mb-14">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-ochre mb-2">
-                Community Wall &bull; {String(indexedItems.length).padStart(2, '0')} Photos
+                Community Wall &bull; {String(indexedWallItems.length).padStart(2, '0')} Photos
               </p>
               <h2 className="font-sans font-extrabold text-3xl sm:text-5xl tracking-[-0.035em] text-paper leading-[1.02]">
                 Moments worth{' '}
@@ -183,7 +211,7 @@ export default function GalleryPage({
             </p>
           </InkReveal>
 
-          {indexedItems.length === 0 ? (
+          {indexedWallItems.length === 0 ? (
             <div className="rounded-3xl border border-white/10 bg-white/[0.03] py-16 text-center">
               <p className="text-sm text-paper/65">No photos available yet.</p>
             </div>
@@ -205,7 +233,7 @@ export default function GalleryPage({
                         <ScrollZoomTile
                           key={`${item.title}-${item.origIdx}-d`}
                           item={item}
-                          aspectClass={ASPECT_CYCLE[(colIdx + rowIdx) % ASPECT_CYCLE.length]}
+                          aspectClass={item.aspect || ASPECT_CYCLE[(colIdx + rowIdx) % ASPECT_CYCLE.length]}
                           onOpen={() => onOpenLightbox(item.origIdx)}
                         />
                       ))}
@@ -228,7 +256,7 @@ export default function GalleryPage({
                       <ScrollZoomTile
                         key={`${item.title}-${item.origIdx}-m`}
                         item={item}
-                        aspectClass={(colIdx + rowIdx) % 2 === 0 ? 'aspect-[4/5]' : 'aspect-square'}
+                        aspectClass={item.aspect || ((colIdx + rowIdx) % 2 === 0 ? 'aspect-[4/3]' : 'aspect-[5/4]')}
                         onOpen={() => onOpenLightbox(item.origIdx)}
                       />
                     ))}
