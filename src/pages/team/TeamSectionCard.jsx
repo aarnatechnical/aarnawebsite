@@ -12,7 +12,7 @@ const REST_ANGLES = [-2.1, 1.5, -1.35, 1.95, -1.65, 1.25];
 const INERTIA_VALS = [1.0, 1.22, 0.88, 1.15, 0.94, 1.28];
 const STIFFNESS_VALS = [0.068, 0.084, 0.074, 0.092, 0.064, 0.079];
 const DAMPING_VALS = [0.87, 0.84, 0.89, 0.85, 0.88, 0.86];
-const SWING_AMPS = [0.75, 0.95, 0.65, 0.88, 0.7, 0.92];
+const SWING_AMPS = [0.375, 0.475, 0.325, 0.44, 0.35, 0.46];
 const SWING_FREQS = [1.25, 1.48, 1.12, 1.36, 1.54, 1.18];
 
 export default function TeamSectionCard({
@@ -203,7 +203,7 @@ export default function TeamSectionCard({
           if (!landedRef.current) return;
           const rawVel = self.getVelocity(); // px/sec, signed by scroll direction
           const clampedVel = Math.max(-2200, Math.min(2200, rawVel));
-          const impulse = clampedVel * 0.00055;
+          const impulse = clampedVel * 0.000275;
           for (let i = 0; i < states.length; i += 1) {
             const s = states[i];
             if (hoveredIndexRef.current === i) continue;
@@ -254,94 +254,58 @@ export default function TeamSectionCard({
 
       const isMobile = window.matchMedia(MOBILE_QUERY).matches;
       const reducedMotion = window.matchMedia(REDUCED_MOTION_QUERY).matches;
-      const stickyTop = 86;
+      const stickyTop = isMobile ? 70 : 86;
       const vh = window.innerHeight;
       const viewportWidth = viewport.clientWidth;
       const cardHeight = card.offsetHeight;
 
-      if (isMobile) {
-        // Mobile uses a natural vertical stack with ZERO sticky pinning
-        metricsRef.current = {
-          isMobile: true,
-          reducedMotion,
-          stickyTop,
-          maxScrollX: 0,
-          scrollDistance: 0,
-          scrollable: false,
-          visibleCount: memberCount,
-          totalSteps: 1,
-        };
+      // Mobile uses the same sticky horizontal reveal as desktop; only the card width changes.
+      const prevTransform = track.style.transform;
+      track.style.transform = 'translate3d(0, 0, 0)';
+      const rawOverflow = Math.max(0, track.scrollWidth - viewportWidth);
+      track.style.transform = prevTransform;
 
-        setUiState((prev) => {
-          if (
-            prev.isMobile === true &&
-            prev.reducedMotion === reducedMotion &&
-            prev.scrollable === false &&
-            prev.outerHeight === 'auto'
-          ) {
-            return prev;
-          }
-          return {
-            ...prev,
-            isMobile: true,
-            reducedMotion,
-            scrollable: false,
-            outerHeight: 'auto',
-            currentMember: memberCount,
-            filledSegments: memberCount,
-            canPrev: false,
-            canNext: false,
-          };
-        });
-      } else {
-        // Reset transform temporarily to measure true intrinsic scroll width
-        const prevTransform = track.style.transform;
-        track.style.transform = 'translate3d(0, 0, 0)';
-        const rawOverflow = Math.max(0, track.scrollWidth - viewportWidth);
-        track.style.transform = prevTransform;
+      const approxSlotWidth = isMobile ? 248 : section.id === 'core' ? 270 : 288;
+      const visibleCount = Math.min(memberCount, Math.max(1, Math.floor((viewportWidth + 8) / approxSlotWidth)));
+      const scrollable = !reducedMotion && rawOverflow > 10;
+      const totalSteps = Math.max(1, memberCount - visibleCount);
+      const scrollDistance = scrollable
+        ? Math.max(Math.round(vh * 0.48), Math.round(rawOverflow * 1.15))
+        : 0;
+      const nextOuterHeight = scrollable ? `${cardHeight + scrollDistance}px` : 'auto';
 
-        const approxSlotWidth = section.id === 'core' ? 270 : 288;
-        const visibleCount = Math.min(memberCount, Math.max(1, Math.floor((viewportWidth + 8) / approxSlotWidth)));
-        const scrollable = !reducedMotion && rawOverflow > 10;
-        const totalSteps = Math.max(1, memberCount - visibleCount);
-        const scrollDistance = scrollable
-          ? Math.max(Math.round(vh * 0.48), Math.round(rawOverflow * 1.15))
-          : 0;
-        const nextOuterHeight = scrollable ? `${cardHeight + scrollDistance}px` : 'auto';
+      metricsRef.current = {
+        isMobile: false,
+        reducedMotion,
+        stickyTop,
+        maxScrollX: rawOverflow,
+        scrollDistance,
+        scrollable,
+        visibleCount,
+        totalSteps,
+      };
 
-        metricsRef.current = {
+      setUiState((prev) => {
+        if (
+          prev.isMobile === false &&
+          prev.reducedMotion === reducedMotion &&
+          prev.scrollable === scrollable &&
+          prev.outerHeight === nextOuterHeight &&
+          prev.filledSegments >= (scrollable ? visibleCount : memberCount)
+        ) {
+          return prev;
+        }
+        return {
+          ...prev,
           isMobile: false,
           reducedMotion,
-          stickyTop,
-          maxScrollX: rawOverflow,
-          scrollDistance,
           scrollable,
-          visibleCount,
-          totalSteps,
+          outerHeight: nextOuterHeight,
+          filledSegments: scrollable ? visibleCount : memberCount,
+          canPrev: false,
+          canNext: scrollable,
         };
-
-        setUiState((prev) => {
-          if (
-            prev.isMobile === false &&
-            prev.reducedMotion === reducedMotion &&
-            prev.scrollable === scrollable &&
-            prev.outerHeight === nextOuterHeight &&
-            prev.filledSegments >= (scrollable ? visibleCount : memberCount)
-          ) {
-            return prev;
-          }
-          return {
-            ...prev,
-            isMobile: false,
-            reducedMotion,
-            scrollable,
-            outerHeight: nextOuterHeight,
-            filledSegments: scrollable ? visibleCount : memberCount,
-            canPrev: false,
-            canNext: scrollable,
-          };
-        });
-      }
+      });
 
       applyProgress();
       ScrollTrigger.refresh();

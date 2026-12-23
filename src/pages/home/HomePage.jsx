@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import {
   motion,
   useMotionValue,
@@ -471,8 +471,6 @@ export default function HomePage({
   marqueeRef,
   spawnSparks,
 }) {
-  const [blushState, setBlushState] = useState('idle'); // 'idle' | 'blushing' | 'calmed'
-
   const heroStageRef = useRef(null);
 
   // Smooth spring-damped scroll progress for choreographed hero motion
@@ -524,16 +522,6 @@ export default function HomePage({
     } else {
       onJumpToTeamWing(card.wingId);
     }
-  };
-
-  const handleBlushClick = (e) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    spawnSparks(rect.left + rect.width / 2, rect.top + rect.height / 2);
-    setBlushState('calmed');
-    window.setTimeout(() => {
-      onNavigate('events');
-      setBlushState('idle');
-    }, 680);
   };
 
   const scrollToShowcase = () => {
@@ -908,20 +896,20 @@ export default function HomePage({
               </span>
             </h2>
             <p className="max-w-lg mx-auto text-sm sm:text-base text-ink-muted mt-3 leading-relaxed">
-              From Friday build sprints to live showcase nights, there&apos;s always something happening at AARNA.
+              Explore AARNA&apos;s documentation for project records, club processes, and the work created across every wing.
             </p>
 
             <div className="mt-8 flex flex-col md:flex-row items-center justify-center gap-4 md:gap-5">
-              <button
-                type="button"
+              <a
                 id="blush-exp-btn"
-                onTouchStart={() => setBlushState('blushing')}
-                onClick={handleBlushClick}
-                className={`blush-btn ${blushState === 'blushing' ? 'blushing' : ''} ${blushState === 'calmed' ? 'calmed' : ''
-                  } px-8 py-3.5 rounded-full bg-ink text-paper font-semibold text-sm sm:text-base shadow-lg cursor-pointer`}
+                href="https://drive.google.com/file/d/1UwvtN_xbwqY7AMCDnxgJ56OtwBRfX-2H/view?usp=sharing"
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => spawnSparks(e.clientX, e.clientY)}
+                className="blush-btn px-8 py-3.5 rounded-full bg-ink text-paper font-semibold text-sm sm:text-base shadow-lg cursor-pointer"
               >
-                Explore Events &rarr;
-              </button>
+                AARNA DOC &rarr;
+              </a>
 
               <div className="flex flex-col md:flex-row items-center gap-2 md:gap-3">
                 <svg
@@ -938,9 +926,7 @@ export default function HomePage({
                   <path d="M16 9 L 6 15 L 15 22" />
                 </svg>
                 <p id="blush-note" className="font-hand text-xl sm:text-2xl text-ink leading-snug max-w-[230px] md:text-left">
-                  {blushState === 'calmed'
-                    ? 'Phew, much better! Opening Events...'
-                    : 'Your presence is making this button blush — tap to calm it.'}
+                  AARNA&apos;s documentation keeps every project, process, and wing in one place.
                 </p>
               </div>
             </div>
@@ -1043,6 +1029,11 @@ export default function HomePage({
               <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-vermilion mb-2.5">
                 04 // AARNA Club from VBIT
               </p>
+              <img
+                src="/vbit-logo.png"
+                alt="Vignana Bharathi Institute of Technology"
+                className="w-full max-w-[680px] h-auto object-contain mb-6"
+              />
               <h2 className="font-sans font-extrabold text-3xl sm:text-5xl lg:text-[54px] tracking-[-0.04em] leading-[0.97] text-paper">
                 Built at{' '}
                 <span className="font-serif italic font-normal text-[1.12em]">

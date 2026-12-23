@@ -81,8 +81,10 @@ export default function App() {
       if (pushHash && window.location.hash !== `#${target}`) {
         window.history.pushState(null, '', `#${target}`);
       }
-      window.scrollTo({ top: 0, behavior: 'auto' });
-      requestAnimationFrame(() => updateNavbarTheme(target));
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+        updateNavbarTheme(target);
+      });
     },
     [updateNavbarTheme]
   );

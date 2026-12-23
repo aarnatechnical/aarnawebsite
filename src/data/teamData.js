@@ -29,7 +29,7 @@ export const teamSectionsData = [
     members: [
       memberSlot(
         'MEMBER #001',
-        'K. Keerthana',
+        'Dr. K. Keerthana',
         'Faculty Coordinator',
         'K. Keerthana - Faculty Coordinator.jpg',
         'Guides AARNA’s vision, campus initiatives, and student-led creative studio mentorship.'
