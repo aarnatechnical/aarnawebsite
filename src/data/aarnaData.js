@@ -359,7 +359,7 @@ export const homeSlidesData = [
 ];
 
 export const teamGroupPhotoDefault =
-  `/present_ternure26-27/${encodeURIComponent('team group photo.jpeg')}`;
+  `/present_ternure26-27/${encodeURIComponent('team group photo.webp')}`;
 
 export const pastEventsData = [
   {

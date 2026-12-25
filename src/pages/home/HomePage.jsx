@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   motion,
   useMotionValue,
@@ -346,45 +346,170 @@ function BurstCollageCard({ card, src, onOpen, scrollProgress, cursorX, cursorY,
   );
 }
 
-function CollagePolaroid({ card, src, onOpen, index = 0, introReady = true, className = '' }) {
-  return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.38, y: 40, rotate: index % 2 === 0 ? -12 : 12 }}
-      animate={
-        introReady
-          ? { opacity: 1, scale: 1, y: 0, rotate: card.restRotate }
-          : { opacity: 0, scale: 0.38, y: 40, rotate: index % 2 === 0 ? -12 : 12 }
+const MOBILE_FAN_SLOTS = [
+  { x: -138, y: 26, rotate: -14, scale: 0.86, z: 10 },
+  { x: -84, y: 12, rotate: -8, scale: 0.93, z: 20 },
+  { x: -28, y: 0, rotate: -2.5, scale: 1, z: 40 },
+  { x: 30, y: 2, rotate: 3, scale: 0.98, z: 35 },
+  { x: 86, y: 13, rotate: 8.5, scale: 0.92, z: 20 },
+  { x: 140, y: 27, rotate: 14, scale: 0.85, z: 10 },
+];
+
+function MobileHeroImageWindow({ card, onClose }) {
+  const dialogRef = useRef(null);
+  const pressedOutsideRef = useRef(false);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (card) {
+      if (!dialog.open) dialog.showModal();
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [card]);
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog || 'closedBy' in HTMLDialogElement.prototype) return undefined;
+
+    const isOutside = (e) => {
+      const r = dialog.getBoundingClientRect();
+      return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    };
+    const onPointerDown = (e) => {
+      pressedOutsideRef.current = isOutside(e);
+    };
+    const onPointerUp = (e) => {
+      if (pressedOutsideRef.current && isOutside(e)) {
+        dialog.close();
       }
-      whileTap={{ scale: 0.95, rotate: 0 }}
-      transition={{
-        opacity: { duration: 0.32, delay: 0.16 + index * 0.06 },
-        scale: { type: 'spring', stiffness: 200, damping: 18, delay: 0.16 + index * 0.06 },
-        y: { type: 'spring', stiffness: 180, damping: 18, delay: 0.16 + index * 0.06 },
-        rotate: { type: 'spring', stiffness: 180, damping: 17, delay: 0.16 + index * 0.06 },
+      pressedOutsideRef.current = false;
+    };
+    dialog.addEventListener('pointerdown', onPointerDown);
+    dialog.addEventListener('pointerup', onPointerUp);
+    return () => {
+      dialog.removeEventListener('pointerdown', onPointerDown);
+      dialog.removeEventListener('pointerup', onPointerUp);
+    };
+  }, []);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      closedby="any"
+      aria-labelledby="mob-hero-dialog-title"
+      onClose={() => {
+        if (dialogRef.current) dialogRef.current.returnValue = '';
+        onClose();
       }}
-      className={`photo-slot group relative rounded-[18px] bg-white p-1.5 shadow-[0_18px_40px_rgba(14,14,16,0.12)] border border-ink/8 cursor-pointer ${className}`}
-      onClick={onOpen}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onOpen();
-        }
-      }}
-      aria-label={`Open ${card.wingLabel}`}
+      className="mobile-hero-dialog m-auto w-[min(94vw,440px)] h-[min(82dvh,640px)] max-w-none max-h-none p-0 rounded-[26px] bg-[#0e0e10] text-paper border border-white/15 shadow-[0_28px_72px_rgba(0,0,0,0.65)] overflow-hidden"
     >
-      <div className={`relative ${card.aspect} rounded-[12px] overflow-hidden bg-paper-soft`}>
-        <img
-          id={card.id}
-          src={src}
-          alt={card.alt || card.note}
-          draggable={false}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-          onError={handlePhotoFallback(card.fallback)}
-        />
+      {card && (
+        <div className="relative w-full h-full overflow-hidden bg-[#121216]">
+          <img
+            src={card.defaultImg}
+            alt={card.alt || card.note}
+            onError={handlePhotoFallback(card.fallback)}
+            className="absolute inset-0 w-full h-full object-cover"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/85 via-black/15 to-black/35"
+          />
+          <button
+            type="button"
+            autoFocus
+            onClick={onClose}
+            aria-label="Close photo preview"
+            className="absolute top-3.5 right-3.5 z-20 w-10 h-10 rounded-full bg-black/55 hover:bg-vermilion text-white border border-white/25 backdrop-blur-md flex items-center justify-center text-xl leading-none transition-colors cursor-pointer"
+          >
+            &times;
+          </button>
+          <div className="absolute inset-x-0 bottom-0 z-10 p-5">
+            <span className="inline-block px-2.5 py-0.5 rounded-full bg-black/55 backdrop-blur-md border border-white/20 text-[9.5px] font-bold uppercase tracking-[0.16em] text-[#D4FF3F] mb-2">
+              {card.wingLabel}
+            </span>
+            <h1
+              id="mob-hero-dialog-title"
+              className="font-hand text-2xl text-white leading-snug"
+            >
+              {card.note}
+            </h1>
+            <p className="text-xs text-white/80 mt-1 leading-relaxed">
+              {card.alt}
+            </p>
+          </div>
+        </div>
+      )}
+    </dialog>
+  );
+}
+
+function MobileHeroFan({ cards, onOpenCard, introReady = true }) {
+  return (
+    <div className="lg:hidden mt-8 w-full max-w-[460px] mx-auto">
+      <motion.div
+        initial={{ opacity: 0, y: 10 }}
+        animate={introReady ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }}
+        transition={{ delay: 0.35, duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+        className="flex items-center justify-center gap-1.5 mb-2"
+      >
+        <span className="font-hand text-[22px] text-ink/90 leading-none">
+          you, next Saturday?
+        </span>
+        <span className="text-base leading-none" aria-hidden="true">
+          &#128064;
+        </span>
+      </motion.div>
+
+      <div className="relative h-[205px] sm:h-[235px] w-full flex items-end justify-center overflow-visible">
+        {cards.map((card, i) => {
+          const slot = MOBILE_FAN_SLOTS[i] || MOBILE_FAN_SLOTS[2];
+          return (
+            <motion.button
+              key={`mob-fan-${card.id}`}
+              type="button"
+              onClick={() => onOpenCard(card)}
+              aria-label={`View ${card.wingLabel} photo`}
+              initial={{ opacity: 0, y: 44, x: 0, scale: 0.55, rotate: 0 }}
+              animate={
+                introReady
+                  ? {
+                      opacity: 1,
+                      x: slot.x,
+                      y: slot.y,
+                      scale: slot.scale,
+                      rotate: slot.rotate,
+                    }
+                  : { opacity: 0, y: 44, x: 0, scale: 0.55, rotate: 0 }
+              }
+              whileTap={{ scale: slot.scale * 1.04, y: slot.y - 8 }}
+              transition={{
+                opacity: { duration: 0.3, delay: 0.16 + i * 0.045 },
+                x: { type: 'spring', stiffness: 195, damping: 20, delay: 0.16 + i * 0.045 },
+                y: { type: 'spring', stiffness: 195, damping: 20, delay: 0.16 + i * 0.045 },
+                scale: { type: 'spring', stiffness: 210, damping: 19, delay: 0.16 + i * 0.045 },
+                rotate: { type: 'spring', stiffness: 190, damping: 18, delay: 0.16 + i * 0.045 },
+              }}
+              style={{ zIndex: slot.z }}
+              className="photo-slot group absolute bottom-3 left-1/2 -translate-x-1/2 w-[112px] sm:w-[132px] rounded-[16px] bg-white p-1.5 shadow-[0_14px_30px_rgba(14,14,16,0.18)] border border-ink/10 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt"
+            >
+              <div className="relative aspect-[3/4] rounded-[11px] overflow-hidden bg-paper-soft">
+                <img
+                  id={`mob-${card.id}`}
+                  src={card.defaultImg}
+                  alt={card.alt || card.note}
+                  draggable={false}
+                  className="w-full h-full object-cover group-active:scale-105 transition-transform duration-300"
+                  onError={handlePhotoFallback(card.fallback)}
+                />
+              </div>
+            </motion.button>
+          );
+        })}
       </div>
-    </motion.div>
+    </div>
   );
 }
 
@@ -472,6 +597,7 @@ export default function HomePage({
   spawnSparks,
 }) {
   const heroStageRef = useRef(null);
+  const [selectedMobileCard, setSelectedMobileCard] = useState(null);
 
   // Smooth spring-damped scroll progress for choreographed hero motion
   const { scrollYProgress: rawHeroScroll } = useScroll({
@@ -492,8 +618,6 @@ export default function HomePage({
   const ctaY = useTransform(heroScroll, [0, 1], [0, 56]);
   const ctaOpacity = useTransform(heroScroll, [0, 0.65], [1, 0.12]);
   const keepCueOpacity = useTransform(heroScroll, [0, 0.2], [1, 0]);
-  const mobileColLeftY = useTransform(heroScroll, [0, 1], [0, -24]);
-  const mobileColRightY = useTransform(heroScroll, [0, 1], [0, 26]);
 
   // Subtle cursor parallax layered only on desktop fine pointers
   const pointerX = useMotionValue(0);
@@ -532,8 +656,14 @@ export default function HomePage({
   const homePhoto3 = JOURNEY_PHOTOS.craft.src;
   const homePhoto5 = JOURNEY_PHOTOS.today.src;
 
-  const mobileLeftCards = [HERO_CARDS_LEFT[0], HERO_CARDS_RIGHT[0], HERO_CARDS_LEFT[2]];
-  const mobileRightCards = [HERO_CARDS_LEFT[1], HERO_CARDS_RIGHT[1], HERO_CARDS_RIGHT[2]];
+  const mobileFanCards = [
+    HERO_CARDS_LEFT[0],
+    HERO_CARDS_LEFT[1],
+    HERO_CARDS_RIGHT[0],
+    HERO_CARDS_LEFT[2],
+    HERO_CARDS_RIGHT[1],
+    HERO_CARDS_RIGHT[2],
+  ];
 
   return (
     <section id="page-home" className="page-view-enter">
@@ -654,7 +784,7 @@ export default function HomePage({
                 transition={{ duration: 0.5, delay: 0.18, ease: [0.16, 1, 0.3, 1] }}
                 className="text-sm sm:text-base text-ink-muted mt-5 sm:mt-6 max-w-md mx-auto leading-relaxed"
               >
-                Discover creative freedom across eight student-led wings. Find people who get you.
+                In Association With Department of Computer Science and Business Systems
               </motion.p>
             </motion.div>
 
@@ -709,56 +839,12 @@ export default function HomePage({
               </motion.div>
             </motion.div>
 
-            {/* Mobile Contained 2-Column Staggered Mini-Collage (counter-parallax, zero horizontal overflow!) */}
-            <div className="lg:hidden mt-10 w-full max-w-[480px] mx-auto">
-              <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.18em] text-ink-muted mb-4 px-0.5">
-                <span>Inside AARNA</span>
-                <span>Tap any moment</span>
-              </div>
-              <div className="grid grid-cols-2 gap-3.5 sm:gap-4 items-start">
-                <motion.div
-                  style={{ y: mobileColLeftY }}
-                  className="flex flex-col gap-5 min-w-0 will-change-transform"
-                >
-                  {mobileLeftCards.map((card, i) => (
-                    <div key={card.id} className="flex flex-col items-center gap-2 min-w-0">
-                      <CollagePolaroid
-                        card={{ ...card, restRotate: i % 2 === 0 ? -2.2 : 1.6 }}
-                        src={card.defaultImg}
-                        onOpen={() => handleCardAction(card)}
-                        index={i * 2}
-                        introReady={introReady}
-                        className="w-full"
-                      />
-                      <p className="font-hand text-[17px] text-ink/90 leading-[1.08] text-center px-1">
-                        {card.note}
-                      </p>
-                    </div>
-                  ))}
-                </motion.div>
-
-                <motion.div
-                  style={{ y: mobileColRightY }}
-                  className="flex flex-col gap-5 mt-6 min-w-0 will-change-transform"
-                >
-                  {mobileRightCards.map((card, i) => (
-                    <div key={card.id} className="flex flex-col items-center gap-2 min-w-0">
-                      <CollagePolaroid
-                        card={{ ...card, restRotate: i % 2 === 0 ? 2.1 : -1.8 }}
-                        src={card.defaultImg}
-                        onOpen={() => handleCardAction(card)}
-                        index={i * 2 + 1}
-                        introReady={introReady}
-                        className="w-full"
-                      />
-                      <p className="font-hand text-[17px] text-ink/90 leading-[1.08] text-center px-1">
-                        {card.note}
-                      </p>
-                    </div>
-                  ))}
-                </motion.div>
-              </div>
-            </div>
+            {/* Mobile-only Fanned 6-Card Arc (opens image preview window on tap!) */}
+            <MobileHeroFan
+              cards={mobileFanCards}
+              onOpenCard={setSelectedMobileCard}
+              introReady={introReady}
+            />
           </div>
         </div>
 
@@ -1030,7 +1116,7 @@ export default function HomePage({
                 04 // AARNA Club from VBIT
               </p>
               <img
-                src="/vbit-logo.png"
+                src="/vbit-logo.webp"
                 alt="Vignana Bharathi Institute of Technology"
                 className="w-full max-w-[680px] h-auto object-contain mb-6"
               />
@@ -1099,6 +1185,12 @@ export default function HomePage({
 
       {/* Creative VBIT Campus Google Map — right before the AARNA. footer wordmark */}
       <CampusMapSection />
+
+      {/* Mobile Hero Photo Preview Window */}
+      <MobileHeroImageWindow
+        card={selectedMobileCard}
+        onClose={() => setSelectedMobileCard(null)}
+      />
     </section>
   );
 }

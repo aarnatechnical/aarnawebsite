@@ -31,7 +31,7 @@ export const teamSectionsData = [
         'MEMBER #001',
         'Dr. K. Keerthana',
         'Faculty Coordinator',
-        'K. Keerthana - Faculty Coordinator.jpg',
+        'K. Keerthana - Faculty Coordinator.webp',
         'Guides AARNA’s vision, campus initiatives, and student-led creative studio mentorship.'
       ),
     ],
@@ -51,7 +51,7 @@ export const teamSectionsData = [
         'MEMBER #002',
         'G Prashanth',
         'Chairperson',
-        'G. Prashanth - Chair Person.jpeg',
+        'G. Prashanth - Chair Person.webp',
         'Leads AARNA’s overall vision, cross-wing collaboration, and studio culture.',
         'id-photo-core-lead'
       ),
@@ -59,7 +59,7 @@ export const teamSectionsData = [
         'MEMBER #003',
         'V Manish Chary',
         'Vice Chairperson',
-        'manish chary- vice chair.png',
+        'manish chary- vice chair.webp',
         'Drives club operations, onboarding, and wing-wide creative initiatives.',
         'id-photo-core-colead'
       ),
@@ -67,7 +67,7 @@ export const teamSectionsData = [
         'MEMBER #004',
         'G Karthikeya',
         'Secretary',
-        'Karthikeya-secretary.jpeg',
+        'Karthikeya-secretary.webp',
         'Secretary in the Core Team.'
       ),
     ],
@@ -87,7 +87,7 @@ export const teamSectionsData = [
         'MEMBER #005',
         'B Shiva Sai',
         'Technical Lead',
-        'Shiva sai- Technical Lead.jpeg',
+        'Shiva sai- Technical Lead.webp',
         'Leads web applications, studio tools, and technical mentoring across AARNA.',
         'id-photo-technical-lead'
       ),
@@ -95,7 +95,7 @@ export const teamSectionsData = [
         'MEMBER #006',
         'Naseer',
         'Technical Co-Lead',
-        'Naseer--colead Techinical.jpg',
+        'Naseer--colead Techinical.webp',
         'Supports frontend architecture, event portals, and developer workflows.',
         'id-photo-technical-colead'
       ),
@@ -103,21 +103,21 @@ export const teamSectionsData = [
         'MEMBER #007',
         'Adhithya M',
         'OC Member',
-        'Adhithya-Technical.jpg',
+        'Adhithya-Technical.webp',
         'Organizing committee member in the Technical Team.'
       ),
       memberSlot(
         'MEMBER #008',
         'Amruthavarshini Veldi',
         'OC Member',
-        'Amruthavarshini Veldi_Tech.jpg',
+        'Amruthavarshini Veldi_Tech.webp',
         'Organizing committee member in the Technical Team.'
       ),
       memberSlot(
         'MEMBER #009',
         'Karthik M',
         'OC Member',
-        'karthik-Technical.jpg',
+        'karthik-Technical.webp',
         'Organizing committee member in the Technical Team.'
       ),
     ],
@@ -137,7 +137,7 @@ export const teamSectionsData = [
         'MEMBER #010',
         'D Ravi Teja',
         'Designing Lead',
-        'Ravi Teja Designing Lead.jpeg',
+        'Ravi Teja Designing Lead.webp',
         'Leads visual direction, brand systems, and studio design initiatives.',
         'id-photo-design-lead'
       ),
@@ -145,7 +145,7 @@ export const teamSectionsData = [
         'MEMBER #011',
         'E Likkitha',
         'Designing Co-Lead',
-        'likkitha Designing Co-Lead.jpeg',
+        'likkitha Designing Co-Lead.webp',
         'Supports design critique, poster art direction, and wing coordination.',
         'id-photo-design-colead'
       ),
@@ -153,28 +153,28 @@ export const teamSectionsData = [
         'MEMBER #012',
         'Dharma Vardhan',
         'Designing Coordinator',
-        'Dharma Vardhan-Designing coordinator.jpeg',
+        'Dharma Vardhan-Designing coordinator.webp',
         'Coordinator in the Designing Team.'
       ),
       memberSlot(
         'MEMBER #013',
         'K. Meghana',
         'OC Member',
-        'meghana designing oc.jpeg',
+        'meghana designing oc.webp',
         'Organizing committee member in the Designing Team.'
       ),
       memberSlot(
         'MEMBER #014',
         'Sai Jesvanth',
         'OC Member',
-        'SaiJesvanth-Designing.jpeg',
+        'SaiJesvanth-Designing.webp',
         'Organizing committee member in the Designing Team.'
       ),
       memberSlot(
         'MEMBER #015',
         'Sathwik E',
         'OC Member',
-        'Sathwik_Design.png',
+        'Sathwik_Design.webp',
         'Organizing committee member in the Designing Team.'
       ),
     ],
@@ -194,7 +194,7 @@ export const teamSectionsData = [
         'MEMBER #016',
         'D Naveen Raj',
         'Documentation Lead',
-        'naveen-documentation lead.jpeg',
+        'naveen-documentation lead.webp',
         'Leads AARNA’s project archives, sprint logs, and editorial documentation.',
         'id-photo-documentation-lead'
       ),
@@ -202,7 +202,7 @@ export const teamSectionsData = [
         'MEMBER #017',
         'Deekshitha',
         'Documentation Co-Lead',
-        'Deekshitha - Documentation Co lead.jpg',
+        'Deekshitha - Documentation Co lead.webp',
         'Coordinates structured documentation workflows, notes, and club reports.',
         'id-photo-documentation-colead'
       ),
@@ -210,28 +210,28 @@ export const teamSectionsData = [
         'MEMBER #018',
         'Darshan D',
         'OC Member',
-        'Darshan-Documentation.jpg',
+        'Darshan-Documentation.webp',
         'Organizing committee member in the Documentation Team.'
       ),
       memberSlot(
         'MEMBER #019',
         'J. Abhinav',
         'OC Member',
-        'J_Abhinav-Documentation.jpg',
+        'J_Abhinav-Documentation.webp',
         'Organizing committee member in the Documentation Team.'
       ),
       memberSlot(
         'MEMBER #020',
         'Pallavi',
         'OC Member',
-        'Pallavi-Documentation.jpg',
+        'Pallavi-Documentation.webp',
         'Organizing committee member in the Documentation Team.'
       ),
       memberSlot(
         'MEMBER #021',
         'Sharanya Baranwal',
         'OC Member',
-        'Sharanya Baranwal - Documentation.png',
+        'Sharanya Baranwal - Documentation.webp',
         'Organizing committee member in the Documentation Team.'
       ),
     ],
@@ -251,7 +251,7 @@ export const teamSectionsData = [
         'MEMBER #022',
         'B Rejoy',
         'SMP Lead',
-        'rejoy .jpeg',
+        'rejoy .webp',
         'Leads AARNA’s social storytelling, reel direction, and digital community growth.',
         'id-photo-smp-lead'
       ),
@@ -259,7 +259,7 @@ export const teamSectionsData = [
         'MEMBER #023',
         'A Kalyan',
         'SMP Co-Lead',
-        'A.KALYAN - SMP CO-LEAD.jpg',
+        'A.KALYAN - SMP CO-LEAD.webp',
         'Coordinates event reels, social media trends, and audience engagement.',
         'id-photo-smp-colead'
       ),
@@ -267,14 +267,14 @@ export const teamSectionsData = [
         'MEMBER #024',
         'Isaac Tony',
         'OC Member',
-        'Isaac-SMP.jpg',
+        'Isaac-SMP.webp',
         'Organizing committee member in the SMP Team.'
       ),
       memberSlot(
         'MEMBER #025',
         'Sisera',
         'OC Member',
-        'Sisera - SMP.jpg',
+        'Sisera - SMP.webp',
         'Organizing committee member in the SMP Team.'
       ),
     ],
@@ -294,28 +294,28 @@ export const teamSectionsData = [
         'MEMBER #026',
         'K Kruthi',
         'Sponsorship Lead',
-        'Kruthi-sponsershiplead.jpeg',
+        'Kruthi-sponsershiplead.webp',
         'Leads sponsor outreach, brand partnerships, and funding initiatives for AARNA.'
       ),
       memberSlot(
         'MEMBER #027',
         'K Jyothsna',
         'Sponsorship Co-Lead',
-        'Jyothsna_ Sponsorship.jpg',
+        'Jyothsna_ Sponsorship.webp',
         'Supports sponsorship decks, partner relations, and event collaborations.'
       ),
       memberSlot(
         'MEMBER #028',
         'Mithun Teja',
         'OC Member',
-        'Mithun teja(sponsorship).jpg',
+        'Mithun teja(sponsorship).webp',
         'Organizing committee member in the Sponsorship Team.'
       ),
       memberSlot(
         'MEMBER #029',
         'Rohan',
         'OC Member',
-        'Rohan-Sponsorship-oc.jpeg',
+        'Rohan-Sponsorship-oc.webp',
         'Organizing committee member in the Sponsorship Team.'
       ),
     ],
@@ -335,7 +335,7 @@ export const teamSectionsData = [
         'MEMBER #030',
         'Varsha Priya',
         'Hospitality Lead',
-        'Varsha Priya Hospitality Lead.jpeg',
+        'Varsha Priya Hospitality Lead.webp',
         'Ensures every guest speaker, mentor, and student feels welcomed at AARNA events.',
         'id-photo-hospitality-lead'
       ),
@@ -343,36 +343,36 @@ export const teamSectionsData = [
         'MEMBER #031',
         'Kripa Patel',
         'Hospitality Co-Lead',
-        'Kripa Patel - Hospitality Co-Lead.jpg',
+        'Kripa Patel - Hospitality Co-Lead.webp',
         'Manages venue setups, check-in desks, and sprint day logistics across campus.',
         'id-photo-hospitality-colead'
       ),
       memberSlot(
         'MEMBER #032',
-        'Anushka Bhuvakar',
-        'OC Member',
-        'ANUSHKA BHUVAKAR -HOSPITALITY.jpg',
-        'Organizing committee member in the Hospitality Team.'
+        'M. Rutvika',
+        'Hospitality Coordinator',
+        'M. Rutvika- Hospitality Coordinator.webp',
+        'Coordinator in the Hospitality Team.'
       ),
       memberSlot(
         'MEMBER #033',
-        'M. Rutvika',
-        'Hospitality Coordinator',
-        'M. Rutvika- Hospitality Coordinator.jpg',
-        'Coordinator in the Hospitality Team.'
+        'Anushka Bhuvakar',
+        'OC Member',
+        'ANUSHKA BHUVAKAR -HOSPITALITY.webp',
+        'Organizing committee member in the Hospitality Team.'
       ),
       memberSlot(
         'MEMBER #034',
         'Navya Sahithi',
         'OC Member',
-        'NAVYA SAHITHI-HOSPITALITY.jpg',
+        'NAVYA SAHITHI-HOSPITALITY.webp',
         'Organizing committee member in the Hospitality Team.'
       ),
       memberSlot(
         'MEMBER #035',
         'P. Harsha Teja',
         'OC Member',
-        'p.harsha Teja -hospatality.png',
+        'p.harsha Teja -hospatality.webp',
         'Organizing committee member in the Hospitality Team.'
       ),
     ],
@@ -392,7 +392,7 @@ export const teamSectionsData = [
         'MEMBER #036',
         'Yashaswini',
         'Marketing Lead',
-        'yashaswini_marketing.jpg',
+        'yashaswini_marketing.webp',
         'Architects campus launch campaigns, club collaborations, and outreach narratives.',
         'id-photo-marketing-lead'
       ),
@@ -400,7 +400,7 @@ export const teamSectionsData = [
         'MEMBER #037',
         'Srilaxmi Reddy Gujjula',
         'Marketing Co-Lead',
-        'srilaxmi reddy gujjula-marketing.jpeg',
+        'srilaxmi reddy gujjula-marketing.webp',
         'Leads external partnerships, alumni outreach, and event promotion sprints.',
         'id-photo-marketing-colead'
       ),
@@ -408,28 +408,28 @@ export const teamSectionsData = [
         'MEMBER #038',
         'Amogh P',
         'OC Member',
-        'Amogh-Marketing.png',
+        'Amogh-Marketing.webp',
         'Organizing committee member in the Marketing Team.'
       ),
       memberSlot(
         'MEMBER #039',
         'Revathi A',
         'OC Member',
-        'REVATHI-MARKETING.png',
+        'REVATHI-MARKETING.webp',
         'Organizing committee member in the Marketing Team.'
       ),
       memberSlot(
         'MEMBER #040',
         'Shruti K',
         'OC Member',
-        'Shruti - Marketing.jpg',
+        'Shruti - Marketing.webp',
         'Organizing committee member in the Marketing Team.'
       ),
       memberSlot(
         'MEMBER #041',
         'Sreemayi Reddy',
         'OC Member',
-        'sreemayi reddy - marketing.jpeg',
+        'sreemayi reddy - marketing.webp',
         'Organizing committee member in the Marketing Team.'
       ),
     ],
@@ -449,7 +449,7 @@ export const teamSectionsData = [
         'MEMBER #042',
         'E Pawan',
         'Production Lead',
-        'pawan.jpeg',
+        'pawan.webp',
         'Directs studio shoots, event coverage, and live stage AV production.',
         'id-photo-production-lead'
       ),
@@ -457,7 +457,7 @@ export const teamSectionsData = [
         'MEMBER #043',
         'R Harshith',
         'Production Co-Lead',
-        'Harshith production.jpeg',
+        'Harshith production.webp',
         'Runs camera crews, lighting setups, audio engineering, and post-production.',
         'id-photo-production-colead'
       ),
@@ -465,14 +465,14 @@ export const teamSectionsData = [
         'MEMBER #044',
         'Ashwin Reddy',
         'OC Member',
-        'ASHWIN REDDY-PRODUTION.jpg',
+        'ASHWIN REDDY-PRODUTION.webp',
         'Organizing committee member in the Production Team.'
       ),
       memberSlot(
         'MEMBER #045',
         'Deekshith',
         'OC Member',
-        'Deekshith Production OC.jpeg',
+        'Deekshith Production OC.webp',
         'Organizing committee member in the Production Team.'
       ),
     ],

@@ -110,7 +110,7 @@ export default function Footer({ onNavigate, onOpenApply }) {
         <div className="relative py-2 select-none overflow-hidden flex items-center justify-center">
           <div className="inline-flex items-center justify-center gap-3 sm:gap-5 md:gap-7 max-w-full">
             <img
-              src="/aarna-logo.png"
+              src="/aarna-logo.webp"
               alt="AARNA logo"
               draggable={false}
               className="w-[clamp(2.8rem,12vw,9.2rem)] h-[clamp(2.8rem,12vw,9.2rem)] object-contain shrink-0 drop-shadow-[0_10px_28px_rgba(224,62,45,0.28)]"

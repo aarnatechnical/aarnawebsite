@@ -65,7 +65,7 @@ export default function Navbar({
             className="inline-flex items-center gap-2 font-sans font-extrabold text-xl tracking-[-0.045em] leading-none shrink-0"
           >
             <img
-              src="/aarna-logo.png"
+              src="/aarna-logo.webp"
               alt="AARNA logo"
               className="w-7 h-7 object-contain shrink-0"
               draggable={false}
@@ -148,7 +148,7 @@ export default function Navbar({
             className="inline-flex items-center gap-1.5 font-sans font-extrabold text-[17px] tracking-[-0.045em] leading-none shrink-0"
           >
             <img
-              src="/aarna-logo.png"
+              src="/aarna-logo.webp"
               alt="AARNA logo"
               className="w-6 h-6 object-contain shrink-0"
               draggable={false}
@@ -195,7 +195,7 @@ export default function Navbar({
             <div className="flex items-center justify-between pb-4 border-b border-ink/10">
               <span className="inline-flex items-center gap-2 font-sans font-extrabold text-xl tracking-[-0.045em]">
                 <img
-                  src="/aarna-logo.png"
+                  src="/aarna-logo.webp"
                   alt="AARNA logo"
                   className="w-7 h-7 object-contain shrink-0"
                   draggable={false}
