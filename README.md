@@ -150,3 +150,4 @@ The frontend builds to static files in `dist/` and can be deployed directly to *
 - **Instagram:** [@aarna.vbit](https://www.instagram.com/aarna.vbit/)
 - **LinkedIn:** [AARNA VBIT](https://www.linkedin.com/company/aarna-vbit/)
 - **Technical Team Email:** [aarnatechnicalteam@gmail.com](mailto:aarnatechnicalteam@gmail.com)
+"# aarna" 
