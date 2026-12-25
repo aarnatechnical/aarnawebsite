@@ -154,7 +154,7 @@ function MemberDetailWindow({ selection, onClose, onJumpToPortfolioWing, onOpenA
                 }}
                 className="px-4 py-3 rounded-full bg-vermilion hover:bg-cobalt text-white font-semibold text-xs sm:text-sm text-center transition-colors cursor-pointer whitespace-nowrap"
               >
-                Join AARNA &#8599;
+                Updates &#8599;
               </button>
             </div>
           </div>
@@ -367,7 +367,7 @@ export default function TeamPage({
               onClick={onOpenApply}
               className="px-6 py-3 rounded-full bg-vermilion hover:bg-paper hover:text-ink text-white font-semibold text-sm self-start sm:self-auto transition-colors cursor-pointer"
             >
-              Apply to Join a Wing &rarr;
+              Get Updates &rarr;
             </button>
           </div>
 

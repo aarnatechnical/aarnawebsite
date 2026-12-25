@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { motion, useScroll, useSpring, useTransform } from 'framer-motion';
 import InkReveal from '../../components/motion/InkReveal';
 
@@ -102,6 +102,8 @@ export default function GalleryPage({
     [wallItems, indexByImg]
   );
 
+  const [hoveredCard, setHoveredCard] = useState(null);
+
   // Split filmstrip rows evenly
   const mid = Math.ceil(indexedStripItems.length / 2);
   const row1Base = indexedStripItems.slice(0, mid);
@@ -111,25 +113,42 @@ export default function GalleryPage({
   const desktopCols = useMemo(() => splitIntoColumns(indexedWallItems, 5), [indexedWallItems]);
   const mobileCols = useMemo(() => splitIntoColumns(indexedWallItems, 2), [indexedWallItems]);
 
-  const renderStripItem = (item, keySuffix) => (
-    <button
-      key={`${item.title}-${item.origIdx}-${keySuffix}`}
-      type="button"
-      onClick={() => onOpenLightbox(item.origIdx)}
-      className="shrink-0 w-[62vw] sm:w-64 lg:w-72 aspect-[16/10] rounded-2xl overflow-hidden border border-white/12 bg-[#141418] relative group cursor-pointer active:scale-[0.98] transition-transform"
-    >
-      <img
-        src={item.img}
-        alt={item.title}
-        loading="lazy"
-        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-      />
-      <div className="absolute inset-0 bg-gradient-to-t from-ink/75 via-transparent to-transparent pointer-events-none" />
-      <span className="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-ink/75 backdrop-blur-sm text-[10px] font-semibold text-paper max-w-[85%] truncate">
-        {item.title}
-      </span>
-    </button>
-  );
+  const renderStripItem = (item, keySuffix, rowId) => {
+    const cardKey = `${rowId}-${item.origIdx}-${keySuffix}`;
+    const isRowHovered = hoveredCard?.rowId === rowId;
+    const isActive = hoveredCard?.cardKey === cardKey;
+
+    return (
+      <button
+        key={`${item.title}-${item.origIdx}-${keySuffix}`}
+        type="button"
+        onClick={() => onOpenLightbox(item.origIdx)}
+        onMouseEnter={() => setHoveredCard({ rowId, cardKey })}
+        onFocus={() => setHoveredCard({ rowId, cardKey })}
+        onBlur={() => setHoveredCard(null)}
+        className={`shrink-0 w-[62vw] sm:w-64 lg:w-72 aspect-[16/10] rounded-2xl overflow-hidden border bg-[#141418] relative group cursor-pointer active:scale-[0.98] transition-all duration-300 ease-out will-change-transform ${
+          isActive
+            ? 'scale-[1.06] -translate-y-2 border-white/40 shadow-[0_18px_36px_rgba(0,0,0,0.5)] z-10'
+            : isRowHovered
+              ? 'opacity-65 scale-[0.98] border-white/10'
+              : 'border-white/12'
+        }`}
+      >
+        <img
+          src={item.img}
+          alt={item.title}
+          loading="lazy"
+          className={`w-full h-full object-cover transition-transform duration-500 ${
+            isActive ? 'scale-105' : 'group-hover:scale-105'
+          }`}
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-ink/75 via-transparent to-transparent pointer-events-none" />
+        <span className="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-ink/75 backdrop-blur-sm text-[10px] font-semibold text-paper max-w-[85%] truncate">
+          {item.title}
+        </span>
+      </button>
+    );
+  };
 
   return (
     <section id="page-gallery" className="page-view-enter">
@@ -169,25 +188,31 @@ export default function GalleryPage({
         </div>
 
         {/* Row 1 — continuously glides left */}
-        <div className="overflow-hidden mb-3.5 sm:mb-4">
+        <div
+          className="overflow-x-clip py-2.5 mb-1.5 sm:mb-2"
+          onMouseLeave={() => setHoveredCard(null)}
+        >
           <div id="filmstrip-1" className="filmstrip-track-left">
             <div className="flex gap-3.5 sm:gap-4 pr-3.5 sm:pr-4">
-              {row1Base.map((it) => renderStripItem(it, 'r1a'))}
+              {row1Base.map((it) => renderStripItem(it, 'r1a', 1))}
             </div>
             <div className="flex gap-3.5 sm:gap-4 pr-3.5 sm:pr-4" aria-hidden="true">
-              {row1Base.map((it) => renderStripItem(it, 'r1b'))}
+              {row1Base.map((it) => renderStripItem(it, 'r1b', 1))}
             </div>
           </div>
         </div>
 
         {/* Row 2 — continuously glides right */}
-        <div className="overflow-hidden">
+        <div
+          className="overflow-x-clip py-2.5"
+          onMouseLeave={() => setHoveredCard(null)}
+        >
           <div id="filmstrip-2" className="filmstrip-track-right">
             <div className="flex gap-3.5 sm:gap-4 pr-3.5 sm:pr-4">
-              {row2Base.map((it) => renderStripItem(it, 'r2a'))}
+              {row2Base.map((it) => renderStripItem(it, 'r2a', 2))}
             </div>
             <div className="flex gap-3.5 sm:gap-4 pr-3.5 sm:pr-4" aria-hidden="true">
-              {row2Base.map((it) => renderStripItem(it, 'r2b'))}
+              {row2Base.map((it) => renderStripItem(it, 'r2b', 2))}
             </div>
           </div>
         </div>

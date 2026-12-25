@@ -21,13 +21,14 @@ function isAdminPath() {
 }
 
 function getHashRoute() {
-  const hash = window.location.hash.replace('#', '');
+  const hash = window.location.hash.replace(/^#\/?/, '').split('/')[0];
   return VALID_ROUTES.includes(hash) ? hash : 'home';
 }
 
 export default function App() {
   const [showAdmin, setShowAdmin] = useState(isAdminPath);
-  const [activeRoute, setActiveRoute] = useState(getHashRoute);
+  // Always start on Home from the top on reload/restart (never remember prior route/scroll)
+  const [activeRoute, setActiveRoute] = useState('home');
   const [isDarkNav, setIsDarkNav] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
@@ -78,7 +79,9 @@ export default function App() {
       setMobileDrawerOpen(false);
       setActiveModal(null);
 
-      if (pushHash && window.location.hash !== `#${target}`) {
+      if (pushHash && getHashRoute() !== target) {
+        window.history.pushState(null, '', `#${target}`);
+      } else if (pushHash && window.location.hash !== `#${target}`) {
         window.history.pushState(null, '', `#${target}`);
       }
       requestAnimationFrame(() => {
@@ -89,11 +92,25 @@ export default function App() {
     [updateNavbarTheme]
   );
 
+  // Disable browser scroll/route restoration so every refresh/restart starts at Home top
+  useEffect(() => {
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+    if (!isAdminPath() && window.location.hash && window.location.hash !== '#home') {
+      window.history.replaceState(null, '', '#home');
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
   useEffect(() => {
     const onUrlChange = () => {
       const admin = isAdminPath();
       setShowAdmin(admin);
-      if (!admin) navigateTo(getHashRoute(), false);
+      if (!admin) {
+        const nextRoute = getHashRoute();
+        if (nextRoute !== activeRoute) navigateTo(nextRoute, false);
+      }
     };
     window.addEventListener('hashchange', onUrlChange);
     window.addEventListener('popstate', onUrlChange);
@@ -101,7 +118,7 @@ export default function App() {
       window.removeEventListener('hashchange', onUrlChange);
       window.removeEventListener('popstate', onUrlChange);
     };
-  }, [navigateTo]);
+  }, [activeRoute, navigateTo]);
 
   // Body scroll lock when modal or mobile drawer is open
   useEffect(() => {

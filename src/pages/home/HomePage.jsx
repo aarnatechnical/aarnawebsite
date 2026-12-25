@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   motion,
   useMotionValue,
@@ -6,6 +6,7 @@ import {
   useSpring,
   useTransform,
 } from 'framer-motion';
+import gsap from 'gsap';
 import {
   AARNA_VBIT_URL,
   ARCHIVE_PHOTOS,
@@ -20,6 +21,7 @@ import HowWeWorkSection from './HowWeWorkSection';
 import PassionDeckSection from './PassionDeckSection';
 import SocialCircleSection from './SocialCircleSection';
 import InkReveal from '../../components/motion/InkReveal';
+import PaperGliderLaunch from '../../components/motion/PaperGliderLaunch';
 
 const HERO_CARDS_LEFT = [
   {
@@ -61,6 +63,8 @@ const HERO_CARDS_LEFT = [
     note: 'came with an idea, left with a film',
     wingId: 'production',
     wingLabel: 'Production Team',
+    disableLink: true,
+    imgPosition: 'object-[19%_center]',
     defaultImg: HERO_PHOTOS['hero-card-3'].src,
     fallback: HERO_PHOTOS['hero-card-3'].fallback,
     alt: HERO_PHOTOS['hero-card-3'].alt,
@@ -107,7 +111,7 @@ const HERO_CARDS_RIGHT = [
     burstFrom: { x: -280, y: 18, rotate: -16, scale: 0.24 },
     scrollTo: { x: 42, y: -88, rotate: -7 },
     posClass: 'top-[44%] right-3 xl:right-5 w-[209px] lg:w-[223px] xl:w-[254px]',
-    noteClass: 'top-[52%] right-[240px] xl:right-[280px] text-right',
+    noteClass: 'top-[71%] right-[192px] xl:right-[230px] text-right',
     arrowDir: 'right',
     delay: 0.33,
   },
@@ -124,8 +128,8 @@ const HERO_CARDS_RIGHT = [
     restRotate: 3.5,
     burstFrom: { x: -310, y: -165, rotate: 15, scale: 0.28 },
     scrollTo: { x: 64, y: -48, rotate: 8 },
-    posClass: 'bottom-2 right-3 xl:right-5 w-[209px] lg:w-[226px] xl:w-[260px]',
-    noteClass: 'bottom-2 right-[244px] xl:right-[284px] text-right',
+    posClass: 'bottom-4 right-3 xl:right-5 w-[211px] lg:w-[230px] xl:w-[264px]',
+    noteClass: 'bottom-2 right-[244px] xl:right-[288px] text-right',
     arrowDir: 'down-right',
     delay: 0.41,
   },
@@ -199,9 +203,10 @@ function CurvedNote({ note, arrowDir = 'left', scrollProgress, introReady = true
       aria-hidden="true"
     >
       <motion.div
-        initial={{ opacity: 0, scale: 0.85, y: 12 }}
-        animate={introReady ? { opacity: 1, scale: 1, y: 0 } : { opacity: 0, scale: 0.85, y: 12 }}
-        transition={{ delay: 0.72, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+        data-glider-wake
+        initial={{ scale: 0.9, y: 10 }}
+        animate={introReady ? { scale: 1, y: 0 } : { scale: 0.9, y: 10 }}
+        transition={{ delay: 0.14, duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
         className={`flex items-center gap-1.5 ${
           isUp
             ? arrowDir === 'up-right'
@@ -276,58 +281,61 @@ function BurstCollageCard({ card, src, onOpen, scrollProgress, cursorX, cursorY,
 
   return (
     <motion.div
+      data-glider-wake
       style={{ x: sX, y: sY, rotate: sRot }}
       className={`pointer-events-auto absolute z-10 hover:z-40 ${card.posClass}`}
     >
       <motion.div style={{ x: cursorX, y: cursorY }}>
         <motion.div
           initial={{
-            opacity: 0,
-            x: card.burstFrom.x,
-            y: card.burstFrom.y,
-            scale: card.burstFrom.scale,
-            rotate: card.burstFrom.rotate,
+            x: card.burstFrom.x * 0.45,
+            y: card.burstFrom.y * 0.45,
+            scale: 0.72,
+            rotate: card.burstFrom.rotate * 0.65,
           }}
           animate={
             introReady
               ? {
-                  opacity: 1,
                   x: 0,
                   y: 0,
                   scale: 1,
                   rotate: card.restRotate,
                 }
               : {
-                  opacity: 0,
-                  x: card.burstFrom.x,
-                  y: card.burstFrom.y,
-                  scale: card.burstFrom.scale,
-                  rotate: card.burstFrom.rotate,
+                  x: card.burstFrom.x * 0.45,
+                  y: card.burstFrom.y * 0.45,
+                  scale: 0.72,
+                  rotate: card.burstFrom.rotate * 0.65,
                 }
           }
           transition={{
-            opacity: { duration: 0.24, delay: card.delay, ease: 'easeOut' },
-            x: { type: 'spring', stiffness: 155, damping: 17, mass: 0.9, delay: card.delay },
-            y: { type: 'spring', stiffness: 155, damping: 17, mass: 0.9, delay: card.delay },
-            scale: { type: 'spring', stiffness: 190, damping: 17, mass: 0.85, delay: card.delay },
-            rotate: { type: 'spring', stiffness: 165, damping: 16, delay: card.delay },
+            x: { type: 'spring', stiffness: 170, damping: 18, mass: 0.85, delay: card.delay * 0.35 },
+            y: { type: 'spring', stiffness: 170, damping: 18, mass: 0.85, delay: card.delay * 0.35 },
+            scale: { type: 'spring', stiffness: 200, damping: 18, mass: 0.8, delay: card.delay * 0.35 },
+            rotate: { type: 'spring', stiffness: 170, damping: 17, delay: card.delay * 0.35 },
           }}
         >
           <motion.div
             whileHover={{ rotate: -card.restRotate, scale: 1.08, y: -8 }}
-            whileTap={{ scale: 0.95 }}
+            whileTap={onOpen ? { scale: 0.95 } : undefined}
             transition={{ type: 'spring', stiffness: 360, damping: 22 }}
-            className="photo-slot group relative rounded-[18px] bg-white p-1.5 shadow-[0_18px_40px_rgba(14,14,16,0.13)] border border-ink/8 cursor-pointer"
+            className={`photo-slot group relative rounded-[18px] bg-white p-1.5 shadow-[0_18px_40px_rgba(14,14,16,0.13)] border border-ink/8 ${
+              onOpen ? 'cursor-pointer' : 'cursor-default'
+            }`}
             onClick={onOpen}
-            role="button"
-            tabIndex={0}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                onOpen();
-              }
-            }}
-            aria-label={`Open ${card.wingLabel}`}
+            role={onOpen ? 'button' : undefined}
+            tabIndex={onOpen ? 0 : undefined}
+            onKeyDown={
+              onOpen
+                ? (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      onOpen();
+                    }
+                  }
+                : undefined
+            }
+            aria-label={onOpen ? `Open ${card.wingLabel}` : undefined}
           >
             <div className={`relative ${card.aspect} rounded-[12px] overflow-hidden bg-paper-soft`}>
               <img
@@ -335,7 +343,7 @@ function BurstCollageCard({ card, src, onOpen, scrollProgress, cursorX, cursorY,
                 src={src}
                 alt={card.alt || card.note}
                 draggable={false}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                className={`w-full h-full object-cover ${card.imgPosition || 'object-center'} group-hover:scale-105 transition-transform duration-500`}
                 onError={handlePhotoFallback(card.fallback)}
               />
             </div>
@@ -346,14 +354,32 @@ function BurstCollageCard({ card, src, onOpen, scrollProgress, cursorX, cursorY,
   );
 }
 
-const MOBILE_FAN_SLOTS = [
-  { x: -138, y: 26, rotate: -14, scale: 0.86, z: 10 },
-  { x: -84, y: 12, rotate: -8, scale: 0.93, z: 20 },
-  { x: -28, y: 0, rotate: -2.5, scale: 1, z: 40 },
-  { x: 30, y: 2, rotate: 3, scale: 0.98, z: 35 },
-  { x: 86, y: 13, rotate: 8.5, scale: 0.92, z: 20 },
-  { x: 140, y: 27, rotate: 14, scale: 0.85, z: 10 },
+// Symmetric fanned-arc slots & elastic parting choreography matched to
+// the landonorris-off-track [data-social-callout="wrap"] deck.
+const MOBILE_FAN_SLOTS_SM = [
+  { x: -136, y: 34, rotation: -18, scale: 0.7756, zIndex: 1 },
+  { x: -86, y: 18, rotation: -11, scale: 0.8498, zIndex: 2 },
+  { x: -30, y: 2, rotation: -3.5, scale: 0.96, zIndex: 10 },
+  { x: 30, y: 2, rotation: 3.5, scale: 0.96, zIndex: 9 },
+  { x: 86, y: 18, rotation: 11, scale: 0.8498, zIndex: 2 },
+  { x: 136, y: 34, rotation: 18, scale: 0.7756, zIndex: 1 },
 ];
+
+const MOBILE_FAN_SLOTS_MD = [
+  { x: -158, y: 36, rotation: -20, scale: 0.7756, zIndex: 1 },
+  { x: -100, y: 19, rotation: -12, scale: 0.8498, zIndex: 2 },
+  { x: -34, y: 2, rotation: -4, scale: 0.96, zIndex: 10 },
+  { x: 34, y: 2, rotation: 4, scale: 0.96, zIndex: 9 },
+  { x: 100, y: 19, rotation: 12, scale: 0.8498, zIndex: 2 },
+  { x: 158, y: 36, rotation: 20, scale: 0.7756, zIndex: 1 },
+];
+
+function getFanSlots() {
+  if (typeof window !== 'undefined' && window.innerWidth >= 640) {
+    return MOBILE_FAN_SLOTS_MD;
+  }
+  return MOBILE_FAN_SLOTS_SM;
+}
 
 function MobileHeroImageWindow({ card, onClose }) {
   const dialogRef = useRef(null);
@@ -411,7 +437,7 @@ function MobileHeroImageWindow({ card, onClose }) {
             src={card.defaultImg}
             alt={card.alt || card.note}
             onError={handlePhotoFallback(card.fallback)}
-            className="absolute inset-0 w-full h-full object-cover"
+            className={`absolute inset-0 w-full h-full object-cover ${card.imgPosition || 'object-center'}`}
           />
           <div
             aria-hidden="true"
@@ -447,12 +473,225 @@ function MobileHeroImageWindow({ card, onClose }) {
 }
 
 function MobileHeroFan({ cards, onOpenCard, introReady = true }) {
+  const wrapRef = useRef(null);
+  const cardRefs = useRef([]);
+  const activeIndexRef = useRef(null);
+  const leaveTimerRef = useRef(null);
+  const introTlRef = useRef(null);
+
+  const resetDeck = useCallback(() => {
+    const slots = getFanSlots();
+    const els = cardRefs.current.filter(Boolean);
+    if (!els.length) return;
+    const center = (els.length - 1) / 2;
+
+    const ordered = els
+      .map((el, index) => ({ el, index, distance: Math.abs(index - center) }))
+      .sort((a, b) => a.distance - b.distance);
+
+    const tl = gsap.timeline();
+    ordered.forEach(({ el, index, distance }) => {
+      const slot = slots[index] || slots[2];
+      el.style.zIndex = String(slot.zIndex);
+      tl.to(
+        el,
+        {
+          xPercent: -50,
+          x: slot.x,
+          y: slot.y,
+          scale: slot.scale,
+          rotation: slot.rotation,
+          duration: 0.5,
+          ease: 'elastic.out(1, 0.75)',
+          overwrite: 'auto',
+        },
+        distance * 0.02
+      );
+    });
+  }, []);
+
+  const fanAroundCard = useCallback((activeIdx) => {
+    const slots = getFanSlots();
+    const els = cardRefs.current.filter(Boolean);
+    if (!els.length) return;
+    const center = (els.length - 1) / 2;
+    const lastIdx = els.length - 1;
+    const pushBase = typeof window !== 'undefined' && window.innerWidth >= 640 ? 42 : 34;
+
+    const ordered = els
+      .map((el, index) => ({ el, index, distance: Math.abs(index - activeIdx) }))
+      .sort((a, b) => {
+        if (a.index === activeIdx) return -1;
+        if (b.index === activeIdx) return 1;
+        return a.distance - b.distance;
+      });
+
+    const tl = gsap.timeline();
+    ordered.forEach(({ el, index, distance }) => {
+      const slot = slots[index] || slots[2];
+      const isActive = index === activeIdx;
+      const isLeft = index < activeIdx;
+      const isLast = index === lastIdx;
+      const h = (index - center) / center;
+      const p = 1 - Math.abs(h);
+      const c = 1 + 0.2 * Math.max(0, 3 - distance);
+
+      if (isActive) {
+        el.style.zIndex = '30';
+        tl.to(
+          el,
+          {
+            xPercent: -50,
+            x: slot.x,
+            y: slot.y - 28,
+            scale: slot.scale * 1.1,
+            rotation: slot.rotation,
+            duration: 0.5,
+            ease: 'elastic.out(1, 0.75)',
+            overwrite: 'auto',
+          },
+          distance * 0.02
+        );
+      } else if (isLeft) {
+        el.style.zIndex = String(slot.zIndex);
+        const push = pushBase * p * c;
+        const extraRot = -3 * (1 / (distance + 1));
+        tl.to(
+          el,
+          {
+            xPercent: -50,
+            x: slot.x - push,
+            y: slot.y,
+            scale: slot.scale,
+            rotation: slot.rotation + extraRot,
+            duration: 0.5,
+            ease: 'elastic.out(1, 0.75)',
+            overwrite: 'auto',
+          },
+          distance * 0.02
+        );
+      } else {
+        el.style.zIndex = String(slot.zIndex);
+        const push = isLast ? 0 : pushBase * p * c;
+        const extraRot = 3 * (1 / (distance + 1));
+        tl.to(
+          el,
+          {
+            xPercent: -50,
+            x: slot.x + push,
+            y: slot.y + (isLast ? -10 : 0),
+            scale: slot.scale,
+            rotation: slot.rotation + extraRot,
+            duration: 0.5,
+            ease: 'elastic.out(1, 0.75)',
+            overwrite: 'auto',
+          },
+          distance * 0.02
+        );
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    const wrap = wrapRef.current;
+    const els = cardRefs.current.filter(Boolean);
+    if (!wrap || !els.length) return undefined;
+
+    const ctx = gsap.context(() => {
+      const slots = getFanSlots();
+      gsap.set(els, {
+        xPercent: -50,
+        x: (i) => (slots[i] || slots[2]).x * 0.5,
+        y: 34,
+        scale: 0.92,
+        rotation: (i) => (slots[i] || slots[2]).rotation * 0.55,
+        transformOrigin: 'center center',
+      });
+      els.forEach((el, i) => {
+        el.style.zIndex = String((slots[i] || slots[2]).zIndex);
+      });
+
+      if (!introReady) return;
+
+      const tl = gsap.timeline({
+        onComplete: () => {
+          introTlRef.current = null;
+        },
+      });
+      introTlRef.current = tl;
+      tl.to(els, {
+        x: (i) => (slots[i] || slots[2]).x,
+        y: (i) => (slots[i] || slots[2]).y,
+        scale: (i) => (slots[i] || slots[2]).scale,
+        rotation: (i) => (slots[i] || slots[2]).rotation,
+        duration: 0.78,
+        ease: 'elastic.out(1, 0.78)',
+        stagger: { amount: 0.16, from: 'center' },
+      });
+    }, wrap);
+
+    const handleResize = () => {
+      if (activeIndexRef.current === null) {
+        resetDeck();
+      }
+    };
+    window.addEventListener('resize', handleResize);
+
+    return () => {
+      window.removeEventListener('resize', handleResize);
+      if (introTlRef.current) {
+        introTlRef.current.kill();
+        introTlRef.current = null;
+      }
+      if (leaveTimerRef.current) {
+        clearTimeout(leaveTimerRef.current);
+        leaveTimerRef.current = null;
+      }
+      ctx.revert();
+    };
+  }, [introReady, resetDeck]);
+
+  const handleCardEnter = (index) => {
+    if (leaveTimerRef.current) {
+      clearTimeout(leaveTimerRef.current);
+      leaveTimerRef.current = null;
+    }
+    if (introTlRef.current) {
+      introTlRef.current.kill();
+      introTlRef.current = null;
+    }
+    activeIndexRef.current = index;
+    fanAroundCard(index);
+  };
+
+  const handleCardLeave = (index) => {
+    if (activeIndexRef.current !== index) return;
+    leaveTimerRef.current = setTimeout(() => {
+      if (activeIndexRef.current === index) {
+        activeIndexRef.current = null;
+        resetDeck();
+      }
+      leaveTimerRef.current = null;
+    }, 50);
+  };
+
+  const handleWrapLeave = () => {
+    if (leaveTimerRef.current) {
+      clearTimeout(leaveTimerRef.current);
+      leaveTimerRef.current = null;
+    }
+    if (activeIndexRef.current === null) return;
+    activeIndexRef.current = null;
+    resetDeck();
+  };
+
   return (
     <div className="lg:hidden mt-8 w-full max-w-[460px] mx-auto">
       <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={introReady ? { opacity: 1, y: 0 } : { opacity: 0, y: 10 }}
-        transition={{ delay: 0.35, duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+        data-glider-wake
+        initial={{ y: 10 }}
+        animate={introReady ? { y: 0 } : { y: 10 }}
+        transition={{ delay: 0.15, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
         className="flex items-center justify-center gap-1.5 mb-2"
       >
         <span className="font-hand text-[22px] text-ink/90 leading-none">
@@ -463,51 +702,40 @@ function MobileHeroFan({ cards, onOpenCard, introReady = true }) {
         </span>
       </motion.div>
 
-      <div className="relative h-[205px] sm:h-[235px] w-full flex items-end justify-center overflow-visible">
-        {cards.map((card, i) => {
-          const slot = MOBILE_FAN_SLOTS[i] || MOBILE_FAN_SLOTS[2];
-          return (
-            <motion.button
-              key={`mob-fan-${card.id}`}
-              type="button"
-              onClick={() => onOpenCard(card)}
-              aria-label={`View ${card.wingLabel} photo`}
-              initial={{ opacity: 0, y: 44, x: 0, scale: 0.55, rotate: 0 }}
-              animate={
-                introReady
-                  ? {
-                      opacity: 1,
-                      x: slot.x,
-                      y: slot.y,
-                      scale: slot.scale,
-                      rotate: slot.rotate,
-                    }
-                  : { opacity: 0, y: 44, x: 0, scale: 0.55, rotate: 0 }
-              }
-              whileTap={{ scale: slot.scale * 1.04, y: slot.y - 8 }}
-              transition={{
-                opacity: { duration: 0.3, delay: 0.16 + i * 0.045 },
-                x: { type: 'spring', stiffness: 195, damping: 20, delay: 0.16 + i * 0.045 },
-                y: { type: 'spring', stiffness: 195, damping: 20, delay: 0.16 + i * 0.045 },
-                scale: { type: 'spring', stiffness: 210, damping: 19, delay: 0.16 + i * 0.045 },
-                rotate: { type: 'spring', stiffness: 190, damping: 18, delay: 0.16 + i * 0.045 },
-              }}
-              style={{ zIndex: slot.z }}
-              className="photo-slot group absolute bottom-3 left-1/2 -translate-x-1/2 w-[112px] sm:w-[132px] rounded-[16px] bg-white p-1.5 shadow-[0_14px_30px_rgba(14,14,16,0.18)] border border-ink/10 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt"
-            >
-              <div className="relative aspect-[3/4] rounded-[11px] overflow-hidden bg-paper-soft">
-                <img
-                  id={`mob-${card.id}`}
-                  src={card.defaultImg}
-                  alt={card.alt || card.note}
-                  draggable={false}
-                  className="w-full h-full object-cover group-active:scale-105 transition-transform duration-300"
-                  onError={handlePhotoFallback(card.fallback)}
-                />
-              </div>
-            </motion.button>
-          );
-        })}
+      <div
+        ref={wrapRef}
+        data-social-callout="wrap"
+        onPointerLeave={handleWrapLeave}
+        className="relative h-[205px] sm:h-[235px] w-full flex items-end justify-center overflow-visible"
+      >
+        {cards.map((card, i) => (
+          <button
+            key={`mob-fan-${card.id}`}
+            ref={(el) => {
+              cardRefs.current[i] = el;
+            }}
+            type="button"
+            data-glider-wake
+            onClick={() => onOpenCard(card)}
+            onPointerEnter={() => handleCardEnter(i)}
+            onPointerLeave={() => handleCardLeave(i)}
+            onFocus={() => handleCardEnter(i)}
+            onBlur={() => handleCardLeave(i)}
+            aria-label={`View ${card.wingLabel} photo`}
+            className="photo-slot group absolute bottom-3 left-1/2 w-[112px] sm:w-[132px] rounded-[16px] bg-white p-1.5 shadow-[0_14px_30px_rgba(14,14,16,0.18)] border border-ink/10 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-cobalt will-change-transform"
+          >
+            <div className="relative aspect-[3/4] rounded-[11px] overflow-hidden bg-paper-soft">
+              <img
+                id={`mob-${card.id}`}
+                src={card.defaultImg}
+                alt={card.alt || card.note}
+                draggable={false}
+                className={`w-full h-full object-cover ${card.imgPosition || 'object-center'} group-active:scale-105 transition-transform duration-300`}
+                onError={handlePhotoFallback(card.fallback)}
+              />
+            </div>
+          </button>
+        ))}
       </div>
     </div>
   );
@@ -598,6 +826,8 @@ export default function HomePage({
 }) {
   const heroStageRef = useRef(null);
   const [selectedMobileCard, setSelectedMobileCard] = useState(null);
+  const [revealWaveKey, setRevealWaveKey] = useState(0);
+  const handleFlightStart = useCallback(() => setRevealWaveKey((k) => k + 1), []);
 
   // Smooth spring-damped scroll progress for choreographed hero motion
   const { scrollYProgress: rawHeroScroll } = useScroll({
@@ -641,6 +871,7 @@ export default function HomePage({
   };
 
   const handleCardAction = (card) => {
+    if (card.disableLink) return;
     if (card.isRoute) {
       onNavigate(card.wingId);
     } else {
@@ -684,7 +915,7 @@ export default function HomePage({
                 <BurstCollageCard
                   card={card}
                   src={card.defaultImg}
-                  onOpen={() => handleCardAction(card)}
+                  onOpen={card.disableLink ? undefined : () => handleCardAction(card)}
                   scrollProgress={heroScroll}
                   cursorX={springPX}
                   cursorY={springPY}
@@ -699,7 +930,9 @@ export default function HomePage({
                 />
               </div>
             ))}
-            <DoodleSparkle className="hidden xl:block w-7 h-7 absolute top-[62%] left-4 opacity-80 z-10" delay={0.6} />
+            <span data-glider-wake className="hidden xl:block absolute top-[62%] left-4 z-10">
+              <DoodleSparkle className="w-7 h-7 opacity-80" delay={0.6} />
+            </span>
 
             {HERO_CARDS_RIGHT.map((card) => (
               <div key={card.id}>
@@ -721,24 +954,33 @@ export default function HomePage({
                 />
               </div>
             ))}
-            <DoodleSparkle className="hidden xl:block w-7 h-7 absolute top-[72%] right-3 opacity-80 z-10" delay={1.2} />
+            <span data-glider-wake className="hidden xl:block absolute top-[72%] right-3 z-10">
+              <DoodleSparkle className="w-7 h-7 opacity-80" delay={1.2} />
+            </span>
           </div>
 
           {/* CENTERED EDITORIAL QUOTE STACK (sits at z-20 so cards literally burst out from BEHIND the quote!) */}
-          <div className="relative z-20 w-full min-w-0 max-w-[560px] xl:max-w-[600px] mx-auto text-center pt-3 pb-4 lg:py-8">
-            {/* Centered Quote Headline + Animated Lime Highlighter Brush Sweep */}
+          <div className="relative z-20 w-full min-w-0 max-w-[560px] xl:max-w-[600px] mx-auto text-center pt-1 pb-4 lg:pt-2 lg:pb-8">
+            {/* Launched Paper-Airplane Glider SVG — full-page bottom-left → top-right sweep, then perches on top of quote */}
+            <PaperGliderLaunch
+              introReady={introReady}
+              onFlightStart={handleFlightStart}
+            />
+
+            {/* Centered Quote Headline + Animated Lime Highlighter Brush Sweep (lit up by the glider wake!) */}
             <motion.div
+              key={`hero-wipe-${revealWaveKey}`}
               style={{ y: headlineY, scale: headlineScale, opacity: headlineOpacity }}
               className="origin-center"
             >
-              <motion.h1
-                initial={{ opacity: 0, y: 18, scale: 0.95 }}
-                animate={introReady ? { opacity: 1, y: 0, scale: 1 } : { opacity: 0, y: 18, scale: 0.95 }}
-                transition={{ duration: 0.55, delay: 0.05, ease: [0.16, 1, 0.3, 1] }}
-                className="relative font-sans font-extrabold text-[clamp(1.52rem,6.6vw,2.65rem)] sm:text-[clamp(1.68rem,7.2vw,4rem)] leading-[1.09] sm:leading-[1.06] tracking-[-0.04em] sm:tracking-[-0.045em] text-ink"
+              <h1
+                className="relative font-sans font-extrabold text-[clamp(1.36rem,5.7vw,2.28rem)] sm:text-[clamp(1.56rem,6vw,3.15rem)] leading-[1.1] sm:leading-[1.07] tracking-[-0.04em] sm:tracking-[-0.045em] text-ink"
               >
-                <DoodleSparkle className="hidden sm:block w-6 h-6 absolute -top-5 left-2 opacity-80" delay={0.2} />
+                <span data-glider-wake className="hidden sm:block absolute -top-5 left-2">
+                  <DoodleSparkle className="w-6 h-6 opacity-80" delay={0.2} />
+                </span>
                 <svg
+                  data-glider-wake
                   viewBox="0 0 28 24"
                   fill="none"
                   className="hidden sm:block w-6 h-5 absolute -top-5 right-3 text-ink/80 pointer-events-none select-none"
@@ -748,56 +990,55 @@ export default function HomePage({
                 </svg>
 
                 {/* Mobile-balanced 4-line pyramid (zero orphan wraps on 320px–430px phones) */}
-                <span className="sm:hidden block">&ldquo;Why build someone</span>
-                <span className="sm:hidden block">else&rsquo;s dream when</span>
-                <span className="sm:hidden block">you can turn your</span>
+                <span data-glider-wake className="sm:hidden block">&ldquo;Why build someone</span>
+                <span data-glider-wake className="sm:hidden block">else&rsquo;s dream when</span>
+                <span data-glider-wake className="sm:hidden block">you can turn your</span>
 
                 {/* Exact desktop 3-line quote (preserved 100%) */}
-                <span className="hidden sm:block">&ldquo;Why build someone else&rsquo;s dream</span>
-                <span className="hidden sm:block">when you can turn your</span>
+                <span data-glider-wake className="hidden sm:block">&ldquo;Why build someone else&rsquo;s dream</span>
+                <span data-glider-wake className="hidden sm:block">when you can turn your</span>
 
-                <span className="relative inline-block whitespace-nowrap mt-1 sm:mt-0.5 px-1.5 sm:px-1">
+                <span data-glider-wake className="relative inline-block whitespace-nowrap mt-1 sm:mt-0.5 px-1.5 sm:px-1">
                   {/* Animated Highlighter Brush Swoosh (stays centered cleanly on mobile!) */}
                   <motion.span
                     aria-hidden="true"
                     style={{ x: highlightX }}
                     initial={{ scaleX: 0 }}
                     animate={introReady ? { scaleX: 1 } : { scaleX: 0 }}
-                    transition={{ duration: 0.78, delay: 0.44, ease: [0.16, 1, 0.3, 1] }}
+                    transition={{ duration: 0.44, delay: revealWaveKey === 0 ? 0.62 : 0.46, ease: [0.16, 1, 0.3, 1] }}
                     className="pointer-events-none hidden sm:block absolute -left-2 -right-2 bottom-[0.04em] h-[0.38em] origin-left rounded-[999px] bg-[#D4FF3F] -rotate-[0.7deg] shadow-[0_2px_0_rgba(14,14,16,0.04)]"
                   />
                   <motion.span
                     aria-hidden="true"
                     initial={{ scaleX: 0 }}
                     animate={introReady ? { scaleX: 1 } : { scaleX: 0 }}
-                    transition={{ duration: 0.78, delay: 0.44, ease: [0.16, 1, 0.3, 1] }}
+                    transition={{ duration: 0.44, delay: revealWaveKey === 0 ? 0.62 : 0.46, ease: [0.16, 1, 0.3, 1] }}
                     className="pointer-events-none sm:hidden absolute -left-1 -right-1 bottom-[0.04em] h-[0.4em] origin-left rounded-[999px] bg-[#D4FF3F] -rotate-[0.6deg]"
                   />
                   <span className="relative z-10">passion into profits?&rdquo;</span>
                 </span>
-              </motion.h1>
+              </h1>
 
               {/* Clean Subtitle */}
-              <motion.p
-                initial={{ opacity: 0, y: 12 }}
-                animate={introReady ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
-                transition={{ duration: 0.5, delay: 0.18, ease: [0.16, 1, 0.3, 1] }}
+              <p
+                data-glider-wake
                 className="text-sm sm:text-base text-ink-muted mt-5 sm:mt-6 max-w-md mx-auto leading-relaxed"
               >
                 In Association With Department of Computer Science and Business Systems
-              </motion.p>
+              </p>
             </motion.div>
 
-            {/* 3 Crisp Pill CTA Buttons (glide on scroll at their own depth!) */}
-            <motion.div style={{ y: ctaY, opacity: ctaOpacity }}>
-              <motion.div
-                initial={{ opacity: 0, y: 14 }}
-                animate={introReady ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
-                transition={{ duration: 0.52, delay: 0.26, ease: [0.16, 1, 0.3, 1] }}
+            {/* 3 Crisp Pill CTA Buttons (each illuminated individually in the glider's wake!) */}
+            <motion.div
+              key={`cta-wipe-${revealWaveKey}`}
+              style={{ y: ctaY, opacity: ctaOpacity }}
+            >
+              <div
                 className="mt-7 sm:mt-8 flex flex-col sm:flex-row flex-wrap items-center justify-center gap-3"
               >
                 <motion.button
                   type="button"
+                  data-glider-wake
                   whileHover={{ y: -3, scale: 1.02 }}
                   whileTap={{ scale: 0.96 }}
                   transition={{ type: 'spring', stiffness: 380, damping: 22 }}
@@ -811,6 +1052,7 @@ export default function HomePage({
                 <div className="flex items-center justify-center gap-2.5 sm:gap-3 w-full sm:w-auto">
                   <motion.button
                     type="button"
+                    data-glider-wake
                     whileHover={{ y: -3, scale: 1.02 }}
                     whileTap={{ scale: 0.96 }}
                     transition={{ type: 'spring', stiffness: 380, damping: 22 }}
@@ -820,12 +1062,13 @@ export default function HomePage({
                     }}
                     className="flex-1 min-w-0 sm:flex-none px-3.5 sm:px-6 py-3.5 rounded-full bg-white text-ink border border-ink/12 shadow-[0_8px_22px_rgba(14,14,16,0.06)] hover:border-ink/35 text-[12.5px] sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 whitespace-nowrap cursor-pointer"
                   >
-                    <span>Join the club</span>
+                    <span>Updates</span>
                     <span aria-hidden="true">&#8599;</span>
                   </motion.button>
 
                   <motion.button
                     type="button"
+                    data-glider-wake
                     whileHover={{ y: -3, scale: 1.02 }}
                     whileTap={{ scale: 0.96 }}
                     transition={{ type: 'spring', stiffness: 380, damping: 22 }}
@@ -836,7 +1079,7 @@ export default function HomePage({
                     <span aria-hidden="true">&#8599;</span>
                   </motion.button>
                 </div>
-              </motion.div>
+              </div>
             </motion.div>
 
             {/* Mobile-only Fanned 6-Card Arc (opens image preview window on tap!) */}
@@ -852,6 +1095,7 @@ export default function HomePage({
         <motion.div style={{ opacity: keepCueOpacity }} className="relative z-20 mx-auto mt-6 lg:mt-2">
           <motion.button
             type="button"
+            data-glider-wake
             onClick={scrollToShowcase}
             animate={{ y: [0, 5, 0] }}
             transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}

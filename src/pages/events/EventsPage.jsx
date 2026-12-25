@@ -1,133 +1,87 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   conductedEventsData,
   eventsFilterOptions,
+  getEventById,
   totalConfirmedEvents,
   upcomingEventsConfig,
 } from '../../data/eventsData';
 import { artAssetSlots } from '../../data/artAssets';
 import FloatingArtStage from '../../components/motion/FloatingArtStage';
 import ScrollInkThread from '../../components/motion/ScrollInkThread';
-import SkillQuestCard from './SkillQuestCard';
-import IshanyaVideoCard from './IshanyaVideoCard';
+import EventShowcaseCard from './EventShowcaseCard';
+import EventDetailView from './EventDetailView';
 import './EventsPage.css';
 
-function UpcomingEventModal({ event, onClose }) {
-  useEffect(() => {
-    if (!event) return undefined;
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [event, onClose]);
-
-  const isTerracotta = event?.accent === 'terracotta';
-
-  return (
-    <AnimatePresence>
-      {event && (
-        <motion.div
-          key="ep-upcoming-modal"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="ep-modal-title"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) onClose();
-          }}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-[105] bg-ink/70 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4"
-        >
-          <motion.div
-            initial={{ y: 38, opacity: 0, scale: 0.97 }}
-            animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: 30, opacity: 0, scale: 0.97 }}
-            transition={{ type: 'spring', stiffness: 320, damping: 30 }}
-            className="w-full sm:max-w-md rounded-t-[26px] sm:rounded-[26px] bg-[#fcfcfd] text-[#0e0e10] border border-[#e5e7eb] shadow-2xl overflow-hidden"
-          >
-            <div className="sm:hidden flex justify-center pt-3 pb-1" aria-hidden="true">
-              <span className="w-10 h-1 rounded-full bg-[#d1d5db]" />
-            </div>
-
-            <div className="p-6 sm:p-7">
-              <div className="flex items-start justify-between gap-4 pb-4 border-b border-[#e5e7eb]">
-                <div className="flex items-baseline gap-3 min-w-0">
-                  <div className="flex flex-col items-start shrink-0">
-                    <span
-                      className={`font-serif italic text-3xl sm:text-4xl leading-none ${
-                        isTerracotta ? 'text-[#c2553a]' : 'text-[#4f6d9a]'
-                      }`}
-                    >
-                      {event.datePrimary}
-                    </span>
-                    {event.dateSecondary && (
-                      <span className="text-[10px] font-bold tracking-[0.18em] text-[#6b7280] mt-1 tabular-nums">
-                        {event.dateSecondary}
-                      </span>
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#2563eb]">
-                      Upcoming Event
-                    </p>
-                    <h3
-                      id="ep-modal-title"
-                      className="font-sans font-extrabold text-xl sm:text-2xl tracking-[-0.03em] text-[#0e0e10] leading-tight mt-0.5"
-                    >
-                      {event.title}
-                    </h3>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={onClose}
-                  aria-label="Close event details"
-                  className="w-9 h-9 shrink-0 rounded-full border border-[#d1d5db] bg-white text-[#0e0e10] hover:bg-[#0e0e10] hover:text-white flex items-center justify-center text-lg transition-colors cursor-pointer"
-                >
-                  &times;
-                </button>
-              </div>
-
-              <div className="py-5 space-y-2.5">
-                <p className="text-sm font-semibold text-[#0e0e10]">
-                  {event.subtitle}
-                </p>
-                <p className="text-sm text-[#6b7280] leading-relaxed">
-                  {event.note}
-                </p>
-              </div>
-
-              <div className="pt-4 border-t border-[#e5e7eb] flex items-center justify-between gap-3">
-                <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#6b7280]">
-                  Open to all campus creators
-                </span>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="px-4 py-2 rounded-full bg-[#0e0e10] text-white hover:bg-[#2563eb] text-xs font-semibold transition-colors cursor-pointer"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
+function getEventIdFromHash() {
+  if (typeof window === 'undefined') return null;
+  const raw = window.location.hash.replace(/^#\/?/, '');
+  if (!raw.startsWith('events/')) return null;
+  const id = raw.slice('events/'.length).trim();
+  return getEventById(id) ? id : null;
 }
 
 export default function EventsPage() {
   const [activeFilter, setActiveFilter] = useState('all');
-  const [selectedUpcoming, setSelectedUpcoming] = useState(null);
+  const [selectedEventId, setSelectedEventId] = useState(getEventIdFromHash);
 
-  const showConducted = activeFilter === 'all' || activeFilter === 'conducted';
+  // Remember exact previous Events page state so "Back to Events" restores it cleanly
+  const savedStateRef = useRef({ filter: 'all', scrollY: 0 });
+
+  useEffect(() => {
+    const syncFromHash = () => {
+      setSelectedEventId(getEventIdFromHash());
+    };
+    window.addEventListener('hashchange', syncFromHash);
+    window.addEventListener('popstate', syncFromHash);
+    return () => {
+      window.removeEventListener('hashchange', syncFromHash);
+      window.removeEventListener('popstate', syncFromHash);
+    };
+  }, []);
+
+  const openEventDetail = useCallback(
+    (eventId) => {
+      savedStateRef.current = {
+        filter: activeFilter,
+        scrollY: window.scrollY,
+      };
+      setSelectedEventId(eventId);
+      const nextHash = `#events/${eventId}`;
+      if (window.location.hash !== nextHash) {
+        window.history.pushState({ eventId }, '', nextHash);
+      }
+    },
+    [activeFilter]
+  );
+
+  const handleBackToEvents = useCallback(() => {
+    const prev = savedStateRef.current;
+    setActiveFilter(prev.filter || 'all');
+    setSelectedEventId(null);
+    if (window.location.hash !== '#events') {
+      window.history.pushState(null, '', '#events');
+    }
+    requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        window.scrollTo({ top: prev.scrollY || 0, behavior: 'auto' });
+      });
+    });
+  }, []);
+
+  const selectedEvent = getEventById(selectedEventId);
+
+  if (selectedEvent) {
+    return (
+      <section id="page-events">
+        <EventDetailView event={selectedEvent} onBack={handleBackToEvents} />
+      </section>
+    );
+  }
+
   const showUpcoming = activeFilter === 'all' || activeFilter === 'upcoming';
+  const showConducted = activeFilter === 'all' || activeFilter === 'conducted';
 
   const scrollToCard = (elementId) => {
     const el = document.getElementById(elementId);
@@ -176,11 +130,7 @@ export default function EventsPage() {
 
           {/* FILTER PILL BAR + DESKTOP ANCHOR JUMP PILLS */}
           <div className="mt-8 sm:mt-10 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
-            <div
-              className="ep-filter-bar"
-              role="tablist"
-              aria-label="Filter events"
-            >
+            <div className="ep-filter-bar" role="tablist" aria-label="Filter events">
               {eventsFilterOptions.map((pill) => {
                 const isAct = activeFilter === pill.id;
                 return (
@@ -215,29 +165,7 @@ export default function EventsPage() {
           </div>
         </header>
 
-        {/* CONDUCTED EVENTS: STRICT ONE-BY-ONE FULL-WIDTH STACKED SHOWCASES */}
-        <AnimatePresence mode="wait">
-          {showConducted && (
-            <motion.div
-              key="ep-conducted-section"
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -10 }}
-              transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-              className="ep-showcase-stack mt-8 sm:mt-10"
-            >
-              {conductedEventsData.map((ev) =>
-                ev.type === 'carousel' ? (
-                  <SkillQuestCard key={ev.id} event={ev} />
-                ) : (
-                  <IshanyaVideoCard key={ev.id} event={ev} />
-                )
-              )}
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* UPCOMING EVENTS: MINIMALIST 3-COLUMN VERTICAL TIMELINE */}
+        {/* 1. UPCOMING EVENTS ON TOP (easily visible, with boolean live toggle + editable timings + PDF docs) */}
         <AnimatePresence mode="wait">
           {showUpcoming && (
             <motion.section
@@ -247,20 +175,23 @@ export default function EventsPage() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-              className={`max-w-5xl mx-auto px-4 sm:px-6 ${
-                showConducted ? 'mt-20 sm:mt-28' : 'mt-12 sm:mt-16'
-              }`}
+              className="max-w-5xl mx-auto px-4 sm:px-6 mt-10 sm:mt-14"
             >
-              <div className="pb-6 sm:pb-8 border-b border-[#e5e7eb]">
-                <p className="text-[11px] font-bold italic uppercase tracking-[0.18em] text-[#2563eb] mb-1.5">
-                  NEXT ON CALENDAR
+              <div className="pb-6 sm:pb-7 border-b border-[#e5e7eb] flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
+                <div>
+                  <p className="text-[11px] font-bold italic uppercase tracking-[0.18em] text-[#2563eb] mb-1.5">
+                    NEXT ON CALENDAR
+                  </p>
+                  <h2 className="font-sans font-extrabold uppercase text-[clamp(1.9rem,5.5vw,3.2rem)] leading-[0.96] tracking-[-0.04em] text-[#0e0e10]">
+                    UPCOMING{' '}
+                    <span className="font-serif italic font-normal normal-case tracking-[-0.015em] text-[1.12em]">
+                      Events.
+                    </span>
+                  </h2>
+                </div>
+                <p className="font-hand italic text-lg sm:text-xl text-[#2563eb] leading-none">
+                  tap any event for overview &amp; docs
                 </p>
-                <h2 className="font-sans font-extrabold uppercase text-[clamp(2rem,6vw,3.5rem)] leading-[0.96] tracking-[-0.04em] text-[#0e0e10]">
-                  UPCOMING{' '}
-                  <span className="font-serif italic font-normal normal-case tracking-[-0.015em] text-[1.12em]">
-                    Events.
-                  </span>
-                </h2>
               </div>
 
               {/* Timeline rows with delicate thin wavy vertical red line along left date column */}
@@ -278,33 +209,55 @@ export default function EventsPage() {
                       <button
                         key={ev.id}
                         type="button"
-                        onClick={() => setSelectedUpcoming(ev)}
-                        className="w-full text-left py-6 sm:py-9 px-1 sm:px-3 -mx-1 sm:-mx-3 rounded-2xl grid grid-cols-[54px_1fr_40px] sm:grid-cols-[96px_1fr_52px] items-center gap-3 sm:gap-8 hover:bg-white/75 active:bg-white transition-colors group cursor-pointer"
+                        onClick={() => openEventDetail(ev.id)}
+                        className="w-full text-left py-6 sm:py-8 px-1 sm:px-3 -mx-1 sm:-mx-3 rounded-2xl grid grid-cols-[64px_1fr_40px] sm:grid-cols-[112px_1fr_52px] items-center gap-3 sm:gap-8 hover:bg-white/85 active:bg-white transition-colors group cursor-pointer"
                       >
                         {/* Date badge column */}
                         <div className="flex flex-col items-start shrink-0">
                           <span
-                            className={`font-serif italic text-[1.9rem] sm:text-5xl leading-[0.88] ${
+                            className={`font-serif italic text-[1.75rem] sm:text-[2.7rem] leading-[0.9] whitespace-nowrap ${
                               isTerracotta ? 'text-[#c2553a]' : 'text-[#4f6d9a]'
                             }`}
                           >
                             {ev.datePrimary}
                           </span>
                           {ev.dateSecondary && (
-                            <span className="text-[10px] sm:text-[11px] font-bold tracking-[0.18em] text-[#6b7280] mt-1 tabular-nums">
+                            <span className="text-[9.5px] sm:text-[10.5px] font-bold tracking-[0.16em] text-[#6b7280] mt-1 tabular-nums">
                               {ev.dateSecondary}
                             </span>
                           )}
                         </div>
 
-                        {/* Title + subtitle column */}
+                        {/* Title + Live Toggle + Time + Subtitle + Doc Pill */}
                         <div className="min-w-0">
-                          <h3 className="font-sans font-extrabold text-[1.12rem] sm:text-3xl tracking-[-0.03em] text-[#0e0e10] leading-tight group-hover:text-[#2563eb] transition-colors">
-                            {ev.title}
-                          </h3>
-                          <p className="text-xs sm:text-sm text-[#6b7280] mt-1 leading-snug">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="font-sans font-extrabold text-[1.15rem] sm:text-3xl tracking-[-0.03em] text-[#0e0e10] leading-tight group-hover:text-[#2563eb] transition-colors">
+                              {ev.title}
+                            </h3>
+                            {ev.isLive && (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#fef2f2] border border-[#fecaca] text-[#dc2626] text-[10px] font-extrabold uppercase tracking-[0.14em] shrink-0">
+                                <span className="ep-live-dot" aria-hidden="true" />
+                                <span>{ev.liveLabel || 'LIVE NOW'}</span>
+                              </span>
+                            )}
+                            {ev.pdfUrl && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#eff6ff] border border-[#bfdbfe] text-[#1d4ed8] text-[9.5px] font-bold uppercase tracking-[0.12em] shrink-0">
+                                PDF Overview
+                              </span>
+                            )}
+                          </div>
+
+                          <p className="text-xs sm:text-sm text-[#4b5563] mt-1 leading-snug">
                             {ev.subtitle}
                           </p>
+
+                          {(ev.time || ev.venue) && (
+                            <p className="text-[11px] sm:text-xs font-semibold text-[#6b7280] mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                              {ev.time && <span>{ev.time}</span>}
+                              {ev.time && ev.venue && <span aria-hidden="true">&middot;</span>}
+                              {ev.venue && <span>{ev.venue}</span>}
+                            </p>
+                          )}
                         </div>
 
                         {/* Circular outlined ↗ button column */}
@@ -320,25 +273,55 @@ export default function EventsPage() {
                 </div>
 
                 {/* Bottom Caption Strip */}
-                <div className="pt-5 border-t border-[#e5e7eb] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                  <p className="font-hand italic text-xl text-[#2563eb] leading-none">
-                    tap any event for details
-                  </p>
+                <div className="pt-4 border-t border-[#e5e7eb] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                   <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#6b7280]">
                     OPEN TO ALL CAMPUS CREATORS
+                  </span>
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#6b7280]">
+                    Click an event to inspect overview &amp; download documents
                   </span>
                 </div>
               </div>
             </motion.section>
           )}
         </AnimatePresence>
-      </div>
 
-      {/* Lightweight Events-scoped Detail Modal */}
-      <UpcomingEventModal
-        event={selectedUpcoming}
-        onClose={() => setSelectedUpcoming(null)}
-      />
+        {/* 2. CONDUCTED EVENTS BELOW — DYNAMIC ARRAY-DRIVEN (Video first → Auto-scrolling Photos) */}
+        <AnimatePresence mode="wait">
+          {showConducted && (
+            <motion.section
+              key="ep-conducted-section"
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+              className={showUpcoming ? 'mt-16 sm:mt-24' : 'mt-10 sm:mt-14'}
+            >
+              <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-4 mb-6 sm:mb-8">
+                <p className="text-[11px] font-bold italic uppercase tracking-[0.18em] text-[#2563eb] mb-1.5">
+                  COMPLETED SHOWCASES
+                </p>
+                <h2 className="font-sans font-extrabold uppercase text-[clamp(1.8rem,5vw,3rem)] leading-[0.96] tracking-[-0.04em] text-[#0e0e10]">
+                  CONDUCTED{' '}
+                  <span className="font-serif italic font-normal normal-case tracking-[-0.015em] text-[1.12em]">
+                    Archive.
+                  </span>
+                </h2>
+              </div>
+
+              <div className="ep-showcase-stack">
+                {conductedEventsData.map((ev) => (
+                  <EventShowcaseCard
+                    key={ev.id}
+                    event={ev}
+                    onOpenDetail={openEventDetail}
+                  />
+                ))}
+              </div>
+            </motion.section>
+          )}
+        </AnimatePresence>
+      </div>
     </section>
   );
 }

@@ -62,8 +62,8 @@ export default function Footer({ onNavigate, onOpenApply }) {
     },
     {
       label: 'Email',
-      detail: 'aarnatechnicalteam@gmail.com',
-      href: 'mailto:aarnatechnicalteam@gmail.com',
+      detail: 'aarna@vbithyd.ac.in',
+      href: 'mailto:aarna@vbithyd.ac.in',
       external: false,
       icon: (
         <svg className="w-4 h-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" viewBox="0 0 24 24" aria-hidden="true">
@@ -92,10 +92,10 @@ export default function Footer({ onNavigate, onOpenApply }) {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pb-10 mb-10 border-b border-white/10 text-left">
           <div className="text-center sm:text-left">
             <p className="font-hand text-2xl text-ochre leading-none mb-1">
-              ready to make something real?
+              want to stay in the loop?
             </p>
             <p className="text-sm text-paper/70">
-              Open to designers, devs, editors, writers &amp; builders across campus.
+              Get AARNA announcements and event updates straight to your inbox.
             </p>
           </div>
           <button
@@ -103,7 +103,7 @@ export default function Footer({ onNavigate, onOpenApply }) {
             onClick={onOpenApply}
             className="shrink-0 px-6 py-2.5 rounded-full bg-paper text-ink font-semibold text-xs sm:text-sm hover:bg-vermilion hover:text-white active:scale-95 transition-all cursor-pointer"
           >
-            Join AARNA &rarr;
+            Get Updates &rarr;
           </button>
         </div>
 

@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   AnimatePresence,
   motion,
@@ -30,8 +30,7 @@ const JOURNEY_CHAPTERS = [
     bodyClass: 'text-ink-muted',
     dividerClass: 'border-ink/10',
     tag: 'The Problem',
-    restTilt: -1.6,
-    enterTilt: -4.2,
+    restTilt: -1.8,
     photoKey: 'spark',
   },
   {
@@ -53,8 +52,7 @@ const JOURNEY_CHAPTERS = [
     bodyClass: 'text-white/85',
     dividerClass: 'border-white/20',
     tag: 'The Shift',
-    restTilt: 1.5,
-    enterTilt: 4.0,
+    restTilt: 1.9,
     photoKey: 'spark',
   },
   {
@@ -81,7 +79,6 @@ const JOURNEY_CHAPTERS = [
     dividerClass: 'border-white/14',
     tag: 'Origin Story',
     restTilt: -1.3,
-    enterTilt: -3.8,
     photoKey: 'spark',
   },
   {
@@ -104,8 +101,7 @@ const JOURNEY_CHAPTERS = [
     bodyClass: 'text-ink-muted',
     dividerClass: 'border-ink/10',
     tag: 'Execution',
-    restTilt: 1.4,
-    enterTilt: 3.8,
+    restTilt: 1.6,
     photoKey: 'craft',
   },
   {
@@ -128,10 +124,35 @@ const JOURNEY_CHAPTERS = [
     bodyClass: 'text-white/90',
     dividerClass: 'border-white/22',
     tag: 'Aarna — Turning Passions into Profits.',
-    restTilt: -0.9,
-    enterTilt: -3.0,
+    restTilt: -1.0,
     photoKey: 'today',
   },
+];
+
+/** Circular doubly linked list node for cycling the journey sticky-note stack. */
+function buildCircularList(items) {
+  if (!items.length) return [];
+  const nodes = items.map((data, index) => ({
+    data,
+    index,
+    next: null,
+    prev: null,
+  }));
+  const len = nodes.length;
+  for (let i = 0; i < len; i += 1) {
+    nodes[i].next = nodes[(i + 1) % len];
+    nodes[i].prev = nodes[(i - 1 + len) % len];
+  }
+  return nodes;
+}
+
+// Simultaneous small visual offsets so cards sit cleanly RIGHT on top of each other like a physical stack
+const STACK_OFFSETS = [
+  { x: 0, y: 0, rotOffset: 0, scale: 1, opacity: 1 },
+  { x: 8, y: 8, rotOffset: 1.6, scale: 0.978, opacity: 0.96 },
+  { x: -7, y: 15, rotOffset: -1.8, scale: 0.956, opacity: 0.9 },
+  { x: 10, y: 22, rotOffset: 2.1, scale: 0.934, opacity: 0.82 },
+  { x: -5, y: 28, rotOffset: -1.2, scale: 0.912, opacity: 0.72 },
 ];
 
 function handleImgFallback(fallbackUrl) {
@@ -146,90 +167,149 @@ function handleImgFallback(fallbackUrl) {
   };
 }
 
-function StickyJourneyCard({
-  chapter,
-  index,
+function CircularJourneyDeck({
+  nodes,
+  activeNode,
   total,
-  stackProgress,
-  photoSrc,
-  photoFallback,
-  photoAlt,
-  isDesktop = false,
-  innerRef,
+  photoMap,
+  showMobilePhotos = false,
+  onCycleNext,
+  onCyclePrev,
 }) {
-  const isLast = index === total - 1;
-  const stepStart = Math.max(0, (index - 0.75) / total);
-  const stepMid = Math.min(0.92, (index + 0.35) / total);
-  const stepEnd = Math.min(0.99, Math.max(stepMid + 0.05, (index + 1.15) / total));
-
-  const topPx = isDesktop ? 112 + index * 14 : 122 + index * 10;
-
-  const cardScale = useTransform(
-    stackProgress,
-    isLast ? [stepStart, stepMid, 1] : [stepStart, stepMid, stepEnd, 1],
-    isLast ? [0.97, 1, 1] : [0.98, 1, 0.955, 0.925]
-  );
-  const cardRotate = useTransform(
-    stackProgress,
-    [stepStart, stepMid, 1],
-    [chapter.enterTilt, chapter.restTilt, chapter.restTilt * 0.45]
-  );
+  // Compute depth map by walking the circular linked list forward from `activeNode`
+  const depthByIndex = useMemo(() => {
+    const map = new Map();
+    let cursor = activeNode;
+    for (let depth = 0; depth < total; depth += 1) {
+      map.set(cursor.index, depth);
+      cursor = cursor.next;
+    }
+    return map;
+  }, [activeNode, total]);
 
   return (
-    <div
-      ref={innerRef}
-      style={{ top: `${topPx}px`, zIndex: 10 + index }}
-      className={`sticky ${index === 0 ? '' : isDesktop ? 'mt-10' : 'mt-14'} w-full`}
-    >
-      <motion.article
-        style={{ scale: cardScale, rotate: cardRotate, transformOrigin: 'top center' }}
-        transition={{ type: 'spring', stiffness: 300, damping: 26 }}
-        className={`relative rounded-[24px] border p-5 sm:p-7 shadow-[0_22px_52px_rgba(14,14,16,0.14)] will-change-transform ${chapter.cardClass}`}
-      >
-        <span className="bbox-handle -top-1 -left-1" />
-        <span className="bbox-handle -top-1 -right-1" />
-        <span className="bbox-handle -bottom-1 -left-1" />
-        <span className="bbox-handle -bottom-1 -right-1" />
+    <div className="relative w-full">
+      {/* CSS Grid stacking: all cards occupy cell (1,1) directly on top of each other */}
+      <div className="grid items-stretch pb-8 pr-2 sm:pr-3">
+        {nodes.map((node) => {
+          const chapter = node.data;
+          const depth = depthByIndex.get(node.index) ?? 0;
+          const slot = STACK_OFFSETS[Math.min(depth, STACK_OFFSETS.length - 1)];
+          const isFront = depth === 0;
+          const p = photoMap[chapter.photoKey];
+          const showPhoto = showMobilePhotos && (node.index === 2 || node.index === 4);
 
-        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-          <span
-            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.14em] shadow-sm ${chapter.badgeClass}`}
+          return (
+            <motion.article
+              key={chapter.id}
+              aria-hidden={!isFront}
+              onClick={isFront ? onCycleNext : undefined}
+              animate={{
+                x: slot.x,
+                y: slot.y,
+                scale: slot.scale,
+                rotate: chapter.restTilt + slot.rotOffset,
+                opacity: slot.opacity,
+              }}
+              whileHover={isFront ? { y: -4, rotate: 0, scale: 1.008 } : undefined}
+              whileTap={isFront ? { scale: 0.99 } : undefined}
+              transition={{
+                type: 'spring',
+                stiffness: 260,
+                damping: 26,
+                mass: 0.85,
+              }}
+              style={{
+                zIndex: total - depth + 10,
+                transformOrigin: 'center top',
+              }}
+              className={`col-start-1 row-start-1 relative rounded-[24px] border p-5 sm:p-7 shadow-[0_20px_48px_rgba(14,14,16,0.14)] will-change-transform flex flex-col justify-between ${
+                isFront ? 'cursor-pointer' : 'pointer-events-none select-none'
+              } ${chapter.cardClass}`}
+            >
+              <span className="bbox-handle -top-1 -left-1" />
+              <span className="bbox-handle -top-1 -right-1" />
+              <span className="bbox-handle -bottom-1 -left-1" />
+              <span className="bbox-handle -bottom-1 -right-1" />
+
+              <div>
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                  <span
+                    className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.14em] shadow-sm ${chapter.badgeClass}`}
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-current opacity-80" />
+                    {chapter.heading}
+                  </span>
+                  <span className="text-[10px] font-bold uppercase tracking-[0.16em] opacity-65 tabular-nums">
+                    {chapter.num} / 0{total}
+                  </span>
+                </div>
+
+                <h3 className="font-serif italic text-[24px] sm:text-[31px] leading-[1.08] tracking-[-0.015em]">
+                  {chapter.lead}
+                </h3>
+
+                <p className={`text-[13.5px] sm:text-[15px] leading-relaxed mt-3 ${chapter.bodyClass}`}>
+                  {chapter.body}
+                </p>
+
+                {showPhoto && p?.src && (
+                  <div className="mt-4 rounded-[14px] overflow-hidden aspect-[16/9] border border-black/10 bg-black/10">
+                    <img
+                      src={p.src}
+                      alt={p.alt}
+                      loading="lazy"
+                      onError={handleImgFallback(p.fallback)}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div
+                className={`mt-5 pt-3 border-t flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-[0.15em] opacity-75 ${chapter.dividerClass}`}
+              >
+                <span>{chapter.tag}</span>
+                <span>{isFront ? 'Tap for next ↻' : 'VBIT · Hyderabad'}</span>
+              </div>
+            </motion.article>
+          );
+        })}
+      </div>
+
+      {/* Circular Deck Controls */}
+      <div className="mt-2 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2 text-[10.5px] font-bold uppercase tracking-[0.15em] text-ink-muted tabular-nums">
+          <span className="inline-flex items-center gap-1.5 text-ink">
+            <span className="w-1.5 h-1.5 rounded-full bg-vermilion" />
+            {activeNode.data.num} / 0{total}
+          </span>
+          <span className="text-ink/30">&middot;</span>
+          <span>{activeNode.data.shortLabel}</span>
+          <span className="hidden sm:inline text-ink/35">
+            (next: {activeNode.next.data.num})
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onCyclePrev}
+            aria-label="Previous journey card"
+            className="w-9 h-9 rounded-full border border-ink/15 bg-paper hover:bg-ink hover:text-paper hover:border-ink text-ink flex items-center justify-center text-sm transition-colors cursor-pointer"
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-current opacity-80" />
-            {chapter.heading}
-          </span>
-          <span className="text-[10px] font-bold uppercase tracking-[0.16em] opacity-65 tabular-nums">
-            {chapter.num} / 0{total}
-          </span>
+            &larr;
+          </button>
+          <button
+            type="button"
+            onClick={onCycleNext}
+            aria-label="Next journey card"
+            className="w-9 h-9 rounded-full border border-ink/15 bg-ink text-paper hover:bg-vermilion hover:border-vermilion flex items-center justify-center text-sm transition-colors cursor-pointer"
+          >
+            &rarr;
+          </button>
         </div>
-
-        <h3 className="font-serif italic text-[24px] sm:text-[30px] leading-[1.08] tracking-[-0.015em]">
-          {chapter.lead}
-        </h3>
-
-        <p className={`text-[13.5px] sm:text-[15px] leading-relaxed mt-3 ${chapter.bodyClass}`}>
-          {chapter.body}
-        </p>
-
-        {!isDesktop && photoSrc && (
-          <div className="mt-4 rounded-[14px] overflow-hidden aspect-[16/9] border border-black/10 bg-black/10">
-            <img
-              src={photoSrc}
-              alt={photoAlt}
-              loading="lazy"
-              onError={handleImgFallback(photoFallback)}
-              className="w-full h-full object-cover"
-            />
-          </div>
-        )}
-
-        <div
-          className={`mt-5 pt-3 border-t flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-[0.15em] opacity-75 ${chapter.dividerClass}`}
-        >
-          <span>{chapter.tag}</span>
-          <span>VBIT &middot; Hyderabad</span>
-        </div>
-      </motion.article>
+      </div>
     </div>
   );
 }
@@ -240,11 +320,14 @@ export default function PassionDeckSection({
   homePhoto5,
 }) {
   const sectionRef = useRef(null);
-  const desktopStackRef = useRef(null);
-  const mobileDeckRef = useRef(null);
-  const desktopCardRefs = useRef([]);
-  const [desktopActiveIdx, setDesktopActiveIdx] = useState(0);
-  const [mobileActiveIdx, setMobileActiveIdx] = useState(0);
+  const desktopRunwayRef = useRef(null);
+  const mobileRunwayRef = useRef(null);
+
+  const nodes = useMemo(() => buildCircularList(JOURNEY_CHAPTERS), []);
+  const total = nodes.length;
+
+  const [activeNode, setActiveNode] = useState(nodes[0]);
+  const [userPinned, setUserPinned] = useState(false);
 
   const { scrollYProgress: rawProgress } = useScroll({
     target: sectionRef,
@@ -256,68 +339,77 @@ export default function PassionDeckSection({
     restDelta: 0.001,
   });
 
-  const { scrollYProgress: rawDesktopStack } = useScroll({
-    target: desktopStackRef,
-    offset: ['start 26%', 'end 74%'],
+  const { scrollYProgress: rawDesktopScroll } = useScroll({
+    target: desktopRunwayRef,
+    offset: ['start 18%', 'end 82%'],
   });
-  const desktopStackProgress = useSpring(rawDesktopStack, {
-    stiffness: 145,
-    damping: 26,
-    restDelta: 0.001,
+  const desktopBarScale = useTransform(rawDesktopScroll, [0, 1], [0.16, 1]);
+
+  const { scrollYProgress: rawMobileScroll } = useScroll({
+    target: mobileRunwayRef,
+    offset: ['start 18%', 'end 82%'],
+  });
+  const mobileBarScale = useTransform(rawMobileScroll, [0, 1], [0.16, 1]);
+
+  useMotionValueEvent(rawDesktopScroll, 'change', (v) => {
+    if (window.innerWidth < 1024) return;
+    setUserPinned(false);
+    const nextIdx = Math.min(total - 1, Math.max(0, Math.floor(v * total)));
+    setActiveNode((prev) => (prev.index === nextIdx ? prev : nodes[nextIdx]));
   });
 
-  const { scrollYProgress: rawMobileStack } = useScroll({
-    target: mobileDeckRef,
-    offset: ['start 28%', 'end 74%'],
-  });
-  const mobileStackProgress = useSpring(rawMobileStack, {
-    stiffness: 145,
-    damping: 26,
-    restDelta: 0.001,
-  });
-
-  useMotionValueEvent(rawDesktopStack, 'change', (v) => {
-    const next = Math.min(4, Math.max(0, Math.floor(v * 5)));
-    setDesktopActiveIdx((prev) => (prev === next ? prev : next));
-  });
-
-  useMotionValueEvent(rawMobileStack, 'change', (v) => {
-    const next = Math.min(4, Math.max(0, Math.floor(v * 5)));
-    setMobileActiveIdx((prev) => (prev === next ? prev : next));
+  useMotionValueEvent(rawMobileScroll, 'change', (v) => {
+    if (window.innerWidth >= 1024) return;
+    setUserPinned(false);
+    const nextIdx = Math.min(total - 1, Math.max(0, Math.floor(v * total)));
+    setActiveNode((prev) => (prev.index === nextIdx ? prev : nodes[nextIdx]));
   });
 
   const ghostX = useTransform(scrollProgress, [0, 1], ['8%', '-22%']);
-  const desktopBarScale = useTransform(desktopStackProgress, [0, 1], [0.16, 1]);
-  const mobileBarScale = useTransform(mobileStackProgress, [0, 1], [0.16, 1]);
 
-  const photoMap = {
-    spark: {
-      src: homePhoto1 || JOURNEY_PHOTOS.spark.src,
-      fallback: JOURNEY_PHOTOS.spark.fallback,
-      alt: JOURNEY_PHOTOS.spark.alt,
-    },
-    craft: {
-      src: homePhoto3 || JOURNEY_PHOTOS.craft.src,
-      fallback: JOURNEY_PHOTOS.craft.fallback,
-      alt: JOURNEY_PHOTOS.craft.alt,
-    },
-    today: {
-      src: homePhoto5 || JOURNEY_PHOTOS.today.src,
-      fallback: JOURNEY_PHOTOS.today.fallback,
-      alt: JOURNEY_PHOTOS.today.alt,
-    },
-  };
+  const photoMap = useMemo(
+    () => ({
+      spark: {
+        src: homePhoto1 || JOURNEY_PHOTOS.spark.src,
+        fallback: JOURNEY_PHOTOS.spark.fallback,
+        alt: JOURNEY_PHOTOS.spark.alt,
+      },
+      craft: {
+        src: homePhoto3 || JOURNEY_PHOTOS.craft.src,
+        fallback: JOURNEY_PHOTOS.craft.fallback,
+        alt: JOURNEY_PHOTOS.craft.alt,
+      },
+      today: {
+        src: homePhoto5 || JOURNEY_PHOTOS.today.src,
+        fallback: JOURNEY_PHOTOS.today.fallback,
+        alt: JOURNEY_PHOTOS.today.alt,
+      },
+    }),
+    [homePhoto1, homePhoto3, homePhoto5]
+  );
 
-  const activeChapter = JOURNEY_CHAPTERS[desktopActiveIdx];
+  const activeChapter = activeNode.data;
   const activePhoto = photoMap[activeChapter.photoKey];
 
-  const jumpToChapter = useCallback((idx) => {
-    setDesktopActiveIdx(idx);
-    const el = desktopCardRefs.current[idx];
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }
+  const handleCycleNext = useCallback(() => {
+    setUserPinned(true);
+    setActiveNode((prev) => prev.next);
   }, []);
+
+  const handleCyclePrev = useCallback(() => {
+    setUserPinned(true);
+    setActiveNode((prev) => prev.prev);
+  }, []);
+
+  const jumpToChapter = useCallback(
+    (idx) => {
+      setUserPinned(true);
+      setActiveNode(nodes[idx]);
+    },
+    [nodes]
+  );
+
+  const displayProgressScale = userPinned ? (activeNode.index + 1) / total : undefined;
 
   return (
     <div ref={sectionRef} className="relative py-8 sm:py-14 overflow-x-clip">
@@ -334,130 +426,132 @@ export default function PassionDeckSection({
         </motion.p>
       </div>
 
-      {/* Desktop: Sticky Split Layout (Left Sticky Narrative & Visual + Right Sticky Stacked Chapter Cards) */}
-      <div className="hidden lg:grid lg:grid-cols-12 gap-10 xl:gap-12 items-start relative z-10">
-        <div className="lg:col-span-5 lg:sticky lg:top-28">
-          <p className="font-hand text-2xl text-cobalt leading-none mb-1.5">
-            OUR JOURNEY
-          </p>
-          <h2 className="font-sans font-extrabold text-4xl xl:text-5xl tracking-[-0.045em] leading-[0.98] text-ink">
-            Every movement starts with a{' '}
-            <span className="font-serif italic font-normal text-[1.12em]">
-              spark.
-            </span>
-          </h2>
-          <p className="font-serif italic text-2xl xl:text-[28px] text-ink/85 leading-tight mt-2">
-            Ours started with a purpose.
-          </p>
-
-          {/* Interactive 5-Chapter Sticky Progress Rail */}
-          <div className="mt-6 space-y-2">
-            <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.16em] text-ink-muted tabular-nums">
-              <span>0{desktopActiveIdx + 1} / 05 &middot; {activeChapter.shortLabel}</span>
-              <span>2025 &rarr; Today</span>
-            </div>
-            <div className="h-[3px] w-full bg-ink/10 rounded-full overflow-hidden">
-              <motion.div
-                style={{ scaleX: desktopBarScale }}
-                className="h-full w-full bg-gradient-to-r from-cobalt via-vermilion to-emerald origin-left rounded-full"
-              />
-            </div>
-
-            <div className="flex flex-wrap gap-1.5 pt-2">
-              {JOURNEY_CHAPTERS.map((chap, idx) => {
-                const isActive = desktopActiveIdx === idx;
-                return (
-                  <button
-                    key={chap.id}
-                    type="button"
-                    onClick={() => jumpToChapter(idx)}
-                    className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.12em] border transition-colors cursor-pointer ${
-                      isActive
-                        ? 'bg-ink text-[#D4FF3F] border-ink shadow-sm'
-                        : 'bg-paper/80 text-ink-muted border-ink/12 hover:border-ink/35 hover:text-ink'
-                    }`}
-                  >
-                    {chap.num} {chap.shortLabel}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Synchronized Journey Photo Frame */}
-          <div className="mt-5 p-2 bg-white rounded-[20px] border border-ink/10 shadow-[0_18px_42px_rgba(14,14,16,0.1)]">
-            <div className="relative aspect-[16/9] rounded-[13px] overflow-hidden bg-paper-soft">
-              <AnimatePresence mode="wait">
-                <motion.img
-                  key={activeChapter.photoKey}
-                  src={activePhoto.src}
-                  alt={activePhoto.alt}
-                  initial={{ opacity: 0.35, scale: 1.03 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0.35 }}
-                  transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                  onError={handleImgFallback(activePhoto.fallback)}
-                  className="w-full h-full object-cover"
-                />
-              </AnimatePresence>
-            </div>
-            <div className="pt-2.5 pb-1 px-1.5 flex items-center justify-between gap-2">
-              <p className="text-[11px] font-bold text-ink tracking-[-0.01em]">
-                Aarna &mdash; Turning Passions into Profits.
-              </p>
-              <span className="text-[9.5px] font-bold uppercase tracking-[0.14em] text-cobalt shrink-0">
-                {activeChapter.num} &middot; {activeChapter.shortLabel}
+      {/* Desktop: Sticky Split Layout — Cards sit stacked directly on top of each other */}
+      <div ref={desktopRunwayRef} className="hidden lg:block relative z-10 min-h-[210vh]">
+        <div className="lg:sticky lg:top-24 grid lg:grid-cols-12 gap-10 xl:gap-12 items-center">
+          <div className="lg:col-span-5">
+            <p className="font-hand text-2xl text-cobalt leading-none mb-1.5">
+              OUR JOURNEY
+            </p>
+            <h2 className="font-sans font-extrabold text-4xl xl:text-5xl tracking-[-0.045em] leading-[0.98] text-ink">
+              Every movement starts with a{' '}
+              <span className="font-serif italic font-normal text-[1.12em]">
+                spark.
               </span>
+            </h2>
+            <p className="font-serif italic text-2xl xl:text-[28px] text-ink/85 leading-tight mt-2">
+              Ours started with a purpose.
+            </p>
+
+            {/* Interactive 5-Chapter Progress Rail */}
+            <div className="mt-6 space-y-2">
+              <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.16em] text-ink-muted tabular-nums">
+                <span>
+                  0{activeNode.index + 1} / 0{total} &middot; {activeChapter.shortLabel}
+                </span>
+                <span>2025 &rarr; Today</span>
+              </div>
+              <div className="h-[3px] w-full bg-ink/10 rounded-full overflow-hidden">
+                <motion.div
+                  style={{
+                    scaleX: displayProgressScale ?? desktopBarScale,
+                  }}
+                  animate={displayProgressScale !== undefined ? { scaleX: displayProgressScale } : undefined}
+                  className="h-full w-full bg-gradient-to-r from-cobalt via-vermilion to-emerald origin-left rounded-full"
+                />
+              </div>
+
+              <div className="flex flex-wrap gap-1.5 pt-2">
+                {JOURNEY_CHAPTERS.map((chap, idx) => {
+                  const isActive = activeNode.index === idx;
+                  return (
+                    <button
+                      key={chap.id}
+                      type="button"
+                      onClick={() => jumpToChapter(idx)}
+                      className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-[0.12em] border transition-colors cursor-pointer ${
+                        isActive
+                          ? 'bg-ink text-[#D4FF3F] border-ink shadow-sm'
+                          : 'bg-paper/80 text-ink-muted border-ink/12 hover:border-ink/35 hover:text-ink'
+                      }`}
+                    >
+                      {chap.num} {chap.shortLabel}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Synchronized Journey Photo Frame */}
+            <div className="mt-5 p-2 bg-white rounded-[20px] border border-ink/10 shadow-[0_18px_42px_rgba(14,14,16,0.1)]">
+              <div className="relative aspect-[16/9] rounded-[13px] overflow-hidden bg-paper-soft">
+                <AnimatePresence mode="wait">
+                  <motion.img
+                    key={activeChapter.photoKey}
+                    src={activePhoto.src}
+                    alt={activePhoto.alt}
+                    initial={{ opacity: 0.35, scale: 1.03 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0.35 }}
+                    transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                    onError={handleImgFallback(activePhoto.fallback)}
+                    className="w-full h-full object-cover"
+                  />
+                </AnimatePresence>
+              </div>
+              <div className="pt-2.5 pb-1 px-1.5 flex items-center justify-between gap-2">
+                <p className="text-[11px] font-bold text-ink tracking-[-0.01em]">
+                  Aarna &mdash; Turning Passions into Profits.
+                </p>
+                <span className="text-[9.5px] font-bold uppercase tracking-[0.14em] text-cobalt shrink-0">
+                  {activeChapter.num} &middot; {activeChapter.shortLabel}
+                </span>
+              </div>
             </div>
           </div>
-        </div>
 
-        <div ref={desktopStackRef} className="lg:col-span-7 pb-36">
-          {JOURNEY_CHAPTERS.map((chapter, idx) => (
-            <StickyJourneyCard
-              key={chapter.id}
-              chapter={chapter}
-              index={idx}
-              total={JOURNEY_CHAPTERS.length}
-              stackProgress={desktopStackProgress}
-              isDesktop
-              innerRef={(el) => {
-                desktopCardRefs.current[idx] = el;
-              }}
+          <div className="lg:col-span-7">
+            <CircularJourneyDeck
+              nodes={nodes}
+              activeNode={activeNode}
+              total={total}
+              photoMap={photoMap}
+              onCycleNext={handleCycleNext}
+              onCyclePrev={handleCyclePrev}
             />
-          ))}
+          </div>
         </div>
       </div>
 
-      {/* Mobile & Tablet: Header + Vertical Sticky Dealt-Card Deck (5 chapters) */}
-      <div className="lg:hidden relative z-10">
-        <InkReveal className="mb-8">
-          <p className="font-hand text-2xl text-cobalt leading-none mb-1.5">
-            OUR JOURNEY
-          </p>
-          <h2 className="font-sans font-extrabold text-3xl sm:text-4xl tracking-[-0.045em] leading-[0.98] text-ink">
-            Every movement starts with a{' '}
-            <span className="font-serif italic font-normal text-[1.12em]">
-              spark.
-            </span>
-          </h2>
-          <p className="font-serif italic text-xl sm:text-2xl text-ink/85 mt-1.5">
-            Ours started with a purpose.
-          </p>
-        </InkReveal>
+      {/* Mobile & Tablet: Compact Sticky Circular Stack (NOT spread vertically) */}
+      <div ref={mobileRunwayRef} className="lg:hidden relative z-10 min-h-[165vh]">
+        <div className="sticky top-[74px]">
+          <InkReveal className="mb-5">
+            <p className="font-hand text-2xl text-cobalt leading-none mb-1.5">
+              OUR JOURNEY
+            </p>
+            <h2 className="font-sans font-extrabold text-3xl sm:text-4xl tracking-[-0.045em] leading-[0.98] text-ink">
+              Every movement starts with a{' '}
+              <span className="font-serif italic font-normal text-[1.12em]">
+                spark.
+              </span>
+            </h2>
+            <p className="font-serif italic text-xl sm:text-2xl text-ink/85 mt-1">
+              Ours started with a purpose.
+            </p>
+          </InkReveal>
 
-        <div ref={mobileDeckRef} className="relative pb-8">
-          <div className="sticky top-[74px] z-40 flex justify-center mb-6 pointer-events-none">
+          <div className="flex items-center justify-center mb-5">
             <div className="inline-flex items-center gap-3 px-3.5 py-1.5 rounded-full bg-paper/92 backdrop-blur-md border border-ink/10 shadow-[0_8px_22px_rgba(14,14,16,0.08)]">
               <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-ink tabular-nums">
-                0{mobileActiveIdx + 1} <span className="text-ink/35">/ 05</span>
+                0{activeNode.index + 1} <span className="text-ink/35">/ 0{total}</span>
               </span>
               <span className="h-3 w-px bg-ink/15" aria-hidden="true" />
               <div className="flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-[0.14em] text-ink-muted">
                 <span>Gap</span>
                 <span className="relative w-12 h-[2.5px] bg-ink/12 rounded-full overflow-hidden">
                   <motion.span
-                    style={{ scaleX: mobileBarScale }}
+                    style={{ scaleX: displayProgressScale ?? mobileBarScale }}
                     className="block h-full w-full bg-gradient-to-r from-cobalt to-vermilion origin-left"
                   />
                 </span>
@@ -466,29 +560,22 @@ export default function PassionDeckSection({
             </div>
           </div>
 
-          <div className="flex flex-col max-w-[400px] mx-auto">
-            {JOURNEY_CHAPTERS.map((chapter, idx) => {
-              const p = photoMap[chapter.photoKey];
-              const showPhoto = idx === 2 || idx === 4;
-              return (
-                <StickyJourneyCard
-                  key={`mob-deck-${chapter.id}`}
-                  chapter={chapter}
-                  index={idx}
-                  total={JOURNEY_CHAPTERS.length}
-                  stackProgress={mobileStackProgress}
-                  photoSrc={showPhoto ? p.src : ''}
-                  photoFallback={p.fallback}
-                  photoAlt={p.alt}
-                />
-              );
-            })}
+          <div className="max-w-[420px] mx-auto">
+            <CircularJourneyDeck
+              nodes={nodes}
+              activeNode={activeNode}
+              total={total}
+              photoMap={photoMap}
+              showMobilePhotos
+              onCycleNext={handleCycleNext}
+              onCyclePrev={handleCyclePrev}
+            />
           </div>
         </div>
       </div>
 
       {/* Signature Closing Line */}
-      <InkReveal className="relative z-10 mt-8 sm:mt-12 flex items-center justify-center gap-3 text-center">
+      <InkReveal className="relative z-10 mt-10 sm:mt-14 flex items-center justify-center gap-3 text-center">
         <span className="hidden sm:block h-px w-16 bg-ink/15" />
         <p className="font-sans font-bold text-base sm:text-lg tracking-[-0.02em] text-ink">
           Aarna &mdash; Turning Passions into Profits.

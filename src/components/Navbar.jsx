@@ -120,7 +120,7 @@ export default function Navbar({
                 : 'bg-ink text-paper hover:bg-vermilion'
             }`}
           >
-            Join &rarr;
+            Updates &rarr;
           </button>
         </div>
       </header>
@@ -267,7 +267,7 @@ export default function Navbar({
                 }}
                 className="w-full py-3.5 rounded-full bg-vermilion text-white font-semibold text-sm active:scale-[0.98] transition-transform shadow-[0_14px_28px_rgba(224,62,45,0.22)]"
               >
-                Join the Club &rarr;
+                Get Updates &rarr;
               </button>
               <p className="text-center font-hand text-xl text-ink-muted leading-none">
                 turning passion into profits — campus studio 2026

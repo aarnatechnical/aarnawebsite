@@ -75,6 +75,8 @@ export default function Modals({
   onChangeLightboxIndex,
 }) {
   const [applySubmitted, setApplySubmitted] = useState(false);
+  const [applyError, setApplyError] = useState('');
+  const [applySubmitting, setApplySubmitting] = useState(false);
   const [connectSubmitted, setConnectSubmitted] = useState(false);
 
   const isApplyOpen = activeModal?.type === 'apply';
@@ -88,6 +90,8 @@ export default function Modals({
 
   const handleClose = () => {
     setApplySubmitted(false);
+    setApplyError('');
+    setApplySubmitting(false);
     setConnectSubmitted(false);
     onClose();
   };
@@ -97,6 +101,8 @@ export default function Modals({
     const handleKeyDown = (e) => {
       if (e.key === 'Escape') {
         setApplySubmitted(false);
+        setApplyError('');
+        setApplySubmitting(false);
         setConnectSubmitted(false);
         onClose();
         return;
@@ -164,16 +170,16 @@ export default function Modals({
 
   return (
     <>
-      {/* 1. Join AARNA Application Modal */}
-      <ModalShell id="apply-modal" isOpen={isApplyOpen} onClose={handleClose} dark>
+      {/* 1. Updates Registration Modal (replaces Join AARNA) */}
+      <ModalShell id="updates-modal" isOpen={isApplyOpen} onClose={handleClose} dark>
         <div className="p-6 sm:p-8">
           <div className="flex items-start justify-between mb-6">
             <div>
               <span className="text-[10px] font-semibold uppercase tracking-[0.18em] text-ochre">
-                Club Application
+                Stay In The Loop
               </span>
               <h3 className="font-serif italic text-3xl text-paper leading-tight mt-0.5">
-                Join AARNA.
+                Updates.
               </h3>
             </div>
             <button
@@ -188,84 +194,112 @@ export default function Modals({
 
           {!applySubmitted ? (
             <form
-              id="apply-form"
-              onSubmit={(e) => {
+              id="updates-form"
+              onSubmit={async (e) => {
                 e.preventDefault();
-                const fields = e.currentTarget.elements;
-                const name = fields[0]?.value?.trim() || 'Applicant';
-                const email = fields[1]?.value?.trim() || '';
-                const year = fields[2]?.value || '';
-                const team = fields[3]?.value || '';
-                const role = fields[4]?.value?.trim() || '';
-                const link = fields[5]?.value?.trim() || '';
-                sendToInbox({
-                  name,
-                  email,
-                  subject: `Team Application: ${team}`,
-                  message: `Role Interest: ${role}\nYear: ${year}\nTeam: ${team}${link ? `\nPortfolio/Link: ${link}` : ''}`,
-                  source: 'apply',
-                });
-                setApplySubmitted(true);
-                onShowToast('Application submitted ✓');
+                setApplyError('');
+                const form = e.currentTarget;
+                const name = form.elements.name?.value?.trim() || '';
+                const email = form.elements.email?.value?.trim() || '';
+                const rollNumber = form.elements.rollNumber?.value?.trim() || '';
+                const yearSelect = form.elements.year;
+                const yearValue = yearSelect?.value || '';
+                const yearLabel = yearSelect?.options?.[yearSelect.selectedIndex]?.text || '';
+
+                if (!name || !email || !rollNumber || !['1', '2', '3', '4'].includes(yearValue)) {
+                  setApplyError('Please enter your name, email, roll number, and studying year (1–4).');
+                  return;
+                }
+
+                setApplySubmitting(true);
+                try {
+                  const res = await fetch(`${API_BASE}/api/contact`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                      name,
+                      email,
+                      subject: 'Updates Registration',
+                      message: `Roll Number: ${rollNumber}\nStudying Year: ${yearLabel} (${yearValue})`,
+                      source: 'updates',
+                    }),
+                  });
+                  const data = await res.json().catch(() => ({}));
+                  if (!res.ok) {
+                    setApplyError(data.error || 'Could not save your details. Please try again.');
+                    return;
+                  }
+                  setApplySubmitted(true);
+                  onShowToast('Subscribed to updates ✓');
+                } catch {
+                  setApplyError('Cannot connect to server. Please make sure the backend is running.');
+                } finally {
+                  setApplySubmitting(false);
+                }
               }}
               className="space-y-3.5"
             >
               <input
+                name="name"
                 type="text"
                 required
+                autoComplete="name"
                 placeholder="Full Name"
+                className="w-full px-4 py-3 rounded-xl bg-white/6 border border-white/14 text-sm text-white placeholder-white/40 focus:outline-none focus:border-vermilion"
+              />
+              <input
+                name="email"
+                type="email"
+                required
+                autoComplete="email"
+                placeholder="College Email"
                 className="w-full px-4 py-3 rounded-xl bg-white/6 border border-white/14 text-sm text-white placeholder-white/40 focus:outline-none focus:border-vermilion"
               />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <input
-                  type="email"
+                  name="rollNumber"
+                  type="text"
                   required
-                  placeholder="College Email"
+                  placeholder="Roll Number"
                   className="w-full px-4 py-3 rounded-xl bg-white/6 border border-white/14 text-sm text-white placeholder-white/40 focus:outline-none focus:border-vermilion"
                 />
-                <select className="w-full px-3.5 py-3 rounded-xl bg-[#18181C] border border-white/14 text-sm text-white focus:outline-none focus:border-vermilion">
-                  <option>1st Year</option>
-                  <option>2nd Year</option>
-                  <option>3rd Year</option>
-                  <option>4th Year</option>
+                <select
+                  name="year"
+                  required
+                  defaultValue=""
+                  aria-label="Studying Year (1–4)"
+                  className="w-full px-3.5 py-3 rounded-xl bg-[#18181C] border border-white/14 text-sm text-white focus:outline-none focus:border-vermilion"
+                >
+                  <option value="" disabled>
+                    Studying Year (1–4)
+                  </option>
+                  <option value="1">1st Year</option>
+                  <option value="2">2nd Year</option>
+                  <option value="3">3rd Year</option>
+                  <option value="4">4th Year</option>
                 </select>
               </div>
-              <select className="w-full px-4 py-3 rounded-xl bg-[#18181C] border border-white/14 text-sm text-white focus:outline-none focus:border-vermilion">
-                <option>01 — Core Team</option>
-                <option>02 — SMP Team</option>
-                <option>03 — Documentation Team</option>
-                <option>04 — Design Team</option>
-                <option>05 — Production Team</option>
-                <option>06 — Marketing Team</option>
-                <option>07 — Hospitality Team</option>
-                <option>08 — Technical Team</option>
-              </select>
-              <input
-                type="text"
-                required
-                placeholder="Role Interest (e.g. UI Designer, Editor, Dev)"
-                className="w-full px-4 py-3 rounded-xl bg-white/6 border border-white/14 text-sm text-white placeholder-white/40 focus:outline-none focus:border-vermilion"
-              />
-              <input
-                type="url"
-                placeholder="Portfolio / GitHub / Behance Link (Optional)"
-                className="w-full px-4 py-3 rounded-xl bg-white/6 border border-white/14 text-sm text-white placeholder-white/40 focus:outline-none focus:border-vermilion"
-              />
+              {applyError && (
+                <p role="alert" className="text-xs text-red-300 bg-red-500/10 border border-red-500/25 rounded-xl px-3.5 py-2.5">
+                  {applyError}
+                </p>
+              )}
               <button
                 type="submit"
-                className="w-full py-3.5 rounded-full bg-vermilion hover:bg-paper hover:text-ink text-white font-semibold text-sm transition-colors active:scale-[0.98] cursor-pointer"
+                disabled={applySubmitting}
+                className="w-full py-3.5 rounded-full bg-vermilion hover:bg-paper hover:text-ink text-white font-semibold text-sm transition-colors active:scale-[0.98] cursor-pointer disabled:opacity-60"
               >
-                Submit Application &rarr;
+                {applySubmitting ? 'Submitting...' : 'Get Updates →'}
               </button>
             </form>
           ) : (
-            <div id="apply-success" className="text-center py-8 space-y-3">
+            <div id="updates-success" className="text-center py-8 space-y-3">
               <div className="w-12 h-12 rounded-full bg-emerald text-ink font-bold text-xl flex items-center justify-center mx-auto">
                 &#10003;
               </div>
-              <h4 className="font-serif italic text-3xl text-paper">Application Received.</h4>
+              <h4 className="font-serif italic text-3xl text-paper">You&apos;re on the list.</h4>
               <p className="text-sm text-ink-dark-muted max-w-xs mx-auto">
-                Your wing Lead will reach out soon with our studio onboarding invite.
+                We received your details and will keep you posted with AARNA updates.
               </p>
               <button
                 type="button"

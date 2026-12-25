@@ -33,9 +33,9 @@ export const HERO_PHOTOS = {
     aspect: 'aspect-[16/9]',
   },
   'hero-card-3': {
-    src: '/photos/hero/hero-production-edit.webp',
+    src: '/photos/hero/hero-goodies-table.webp',
     fallback: '/photos/journey-spark.webp',
-    alt: 'AARNA production team editing a project timeline',
+    alt: 'AARNA team member handing goodies bags to seated students at laptops',
     aspect: 'aspect-[16/9]',
   },
   'hero-card-4': {
@@ -51,10 +51,10 @@ export const HERO_PHOTOS = {
     aspect: 'aspect-[2000/1414]',
   },
   'hero-card-6': {
-    src: '/photos/hero/hero-ishanya-craft.webp',
+    src: '/photos/hero/hero-goodies-auditorium.webp',
     fallback: '/photos/aarna-team-2026.webp',
-    alt: 'AARNA creator editing motion graphics for Ishanya 26',
-    aspect: 'aspect-[2000/1414]',
+    alt: 'AARNA team member distributing goodies bags to students in the auditorium',
+    aspect: 'aspect-[16/9]',
   },
 };
 
