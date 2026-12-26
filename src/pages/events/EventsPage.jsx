@@ -14,30 +14,39 @@ import EventShowcaseCard from './EventShowcaseCard';
 import EventDetailView from './EventDetailView';
 import './EventsPage.css';
 
-function getEventIdFromHash() {
+function getEventIdFromLocation() {
   if (typeof window === 'undefined') return null;
+  const pathname = window.location.pathname.replace(/\/+$/, '');
+  if (pathname.startsWith('/events/')) {
+    const id = pathname.slice('/events/'.length).trim();
+    return getEventById(id) ? id : null;
+  }
   const raw = window.location.hash.replace(/^#\/?/, '');
   if (!raw.startsWith('events/')) return null;
   const id = raw.slice('events/'.length).trim();
   return getEventById(id) ? id : null;
 }
 
-export default function EventsPage() {
+export default function EventsPage({ onEventChange }) {
   const [activeFilter, setActiveFilter] = useState('all');
-  const [selectedEventId, setSelectedEventId] = useState(getEventIdFromHash);
+  const [selectedEventId, setSelectedEventId] = useState(getEventIdFromLocation);
 
   // Remember exact previous Events page state so "Back to Events" restores it cleanly
   const savedStateRef = useRef({ filter: 'all', scrollY: 0 });
 
   useEffect(() => {
-    const syncFromHash = () => {
-      setSelectedEventId(getEventIdFromHash());
+    onEventChange?.(selectedEventId);
+  }, [selectedEventId, onEventChange]);
+
+  useEffect(() => {
+    const syncFromLocation = () => {
+      setSelectedEventId(getEventIdFromLocation());
     };
-    window.addEventListener('hashchange', syncFromHash);
-    window.addEventListener('popstate', syncFromHash);
+    window.addEventListener('hashchange', syncFromLocation);
+    window.addEventListener('popstate', syncFromLocation);
     return () => {
-      window.removeEventListener('hashchange', syncFromHash);
-      window.removeEventListener('popstate', syncFromHash);
+      window.removeEventListener('hashchange', syncFromLocation);
+      window.removeEventListener('popstate', syncFromLocation);
     };
   }, []);
 
@@ -48,9 +57,9 @@ export default function EventsPage() {
         scrollY: window.scrollY,
       };
       setSelectedEventId(eventId);
-      const nextHash = `#events/${eventId}`;
-      if (window.location.hash !== nextHash) {
-        window.history.pushState({ eventId }, '', nextHash);
+      const nextPath = `/events/${eventId}`;
+      if (window.location.pathname !== nextPath) {
+        window.history.pushState({ eventId }, '', nextPath);
       }
     },
     [activeFilter]
@@ -60,8 +69,8 @@ export default function EventsPage() {
     const prev = savedStateRef.current;
     setActiveFilter(prev.filter || 'all');
     setSelectedEventId(null);
-    if (window.location.hash !== '#events') {
-      window.history.pushState(null, '', '#events');
+    if (window.location.pathname !== '/events') {
+      window.history.pushState(null, '', '/events');
     }
     requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {

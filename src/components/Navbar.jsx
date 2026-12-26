@@ -57,7 +57,7 @@ export default function Navbar({
           }`}
         >
           <a
-            href="#home"
+            href="/"
             onClick={(e) => {
               e.preventDefault();
               onNavigate('home');
@@ -81,7 +81,7 @@ export default function Navbar({
               return (
                 <a
                   key={item.route}
-                  href={`#${item.route}`}
+                  href={item.route === 'home' ? '/' : `/${item.route}`}
                   onClick={(e) => {
                     e.preventDefault();
                     onNavigate(item.route);
@@ -140,7 +140,7 @@ export default function Navbar({
           }`}
         >
           <a
-            href="#home"
+            href="/"
             onClick={(e) => {
               e.preventDefault();
               onNavigate('home');
@@ -222,7 +222,7 @@ export default function Navbar({
                 return (
                   <motion.a
                     key={item.route}
-                    href={`#${item.route}`}
+                    href={item.route === 'home' ? '/' : `/${item.route}`}
                     initial={{ opacity: 0, y: 18 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: 0.08 + idx * 0.055, duration: 0.42, ease: [0.16, 1, 0.3, 1] }}

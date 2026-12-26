@@ -12,23 +12,57 @@ import Modals from './components/Modals';
 import AdminPage from './pages/admin/AdminPage';
 import Preloader from './components/motion/Preloader';
 
+import { getEventById } from './data/eventsData';
+import { useDocumentSeo } from './seo/useDocumentSeo';
+
 const VALID_ROUTES = ['home', 'team', 'events', 'portfolios', 'gallery'];
 
-function isAdminPath() {
-  const path = window.location.pathname.replace(/\/+$/, '');
-  const hash = window.location.hash.replace(/^#\/?/, '');
-  return path === '/admin' || hash === 'admin';
+function routeToPath(route) {
+  return route === 'home' ? '/' : `/${route}`;
 }
 
-function getHashRoute() {
-  const hash = window.location.hash.replace(/^#\/?/, '').split('/')[0];
-  return VALID_ROUTES.includes(hash) ? hash : 'home';
+function parseLocationRoute() {
+  if (typeof window === 'undefined') {
+    return { admin: false, route: 'home', eventId: null };
+  }
+
+  const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
+  const hashRaw = window.location.hash.replace(/^#\/?/, '');
+  const hashParts = hashRaw.split('/').filter(Boolean);
+
+  if (pathname === '/admin' || hashParts[0] === 'admin') {
+    return { admin: true, route: 'home', eventId: null };
+  }
+
+  if (pathname.startsWith('/events/')) {
+    const id = pathname.slice('/events/'.length).trim();
+    if (getEventById(id)) {
+      return { admin: false, route: 'events', eventId: id };
+    }
+    return { admin: false, route: 'events', eventId: null };
+  }
+
+  const pathSeg = pathname.slice(1);
+  if (VALID_ROUTES.includes(pathSeg)) {
+    return { admin: false, route: pathSeg, eventId: null };
+  }
+
+  if (pathname === '/' && hashParts.length > 0) {
+    if (hashParts[0] === 'events' && hashParts[1] && getEventById(hashParts[1])) {
+      return { admin: false, route: 'events', eventId: hashParts[1] };
+    }
+    if (VALID_ROUTES.includes(hashParts[0])) {
+      return { admin: false, route: hashParts[0], eventId: null };
+    }
+  }
+
+  return { admin: false, route: 'home', eventId: null };
 }
 
 export default function App() {
-  const [showAdmin, setShowAdmin] = useState(isAdminPath);
-  // Always start on Home from the top on reload/restart (never remember prior route/scroll)
-  const [activeRoute, setActiveRoute] = useState('home');
+  const [showAdmin, setShowAdmin] = useState(() => parseLocationRoute().admin);
+  const [activeRoute, setActiveRoute] = useState(() => parseLocationRoute().route);
+  const [activeEventId, setActiveEventId] = useState(() => parseLocationRoute().eventId);
   const [isDarkNav, setIsDarkNav] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
@@ -72,17 +106,30 @@ export default function App() {
     }
   }, []);
 
+  const seoKey = showAdmin
+    ? 'admin'
+    : activeRoute === 'events' && activeEventId
+      ? `events/${activeEventId}`
+      : activeRoute;
+  useDocumentSeo(seoKey);
+
   const navigateTo = useCallback(
-    (route, pushHash = true) => {
+    (route, pushHistory = true) => {
       const target = VALID_ROUTES.includes(route) ? route : 'home';
+      const targetPath = routeToPath(target);
       setActiveRoute(target);
+      if (target !== 'events') {
+        setActiveEventId(null);
+      } else if (pushHistory) {
+        setActiveEventId(null);
+      }
       setMobileDrawerOpen(false);
       setActiveModal(null);
 
-      if (pushHash && getHashRoute() !== target) {
-        window.history.pushState(null, '', `#${target}`);
-      } else if (pushHash && window.location.hash !== `#${target}`) {
-        window.history.pushState(null, '', `#${target}`);
+      if (pushHistory && window.location.pathname !== targetPath) {
+        window.history.pushState(null, '', targetPath);
+      } else if (pushHistory && window.location.hash) {
+        window.history.replaceState(null, '', targetPath);
       }
       requestAnimationFrame(() => {
         window.scrollTo({ top: 0, behavior: 'auto' });
@@ -92,24 +139,33 @@ export default function App() {
     [updateNavbarTheme]
   );
 
-  // Disable browser scroll/route restoration so every refresh/restart starts at Home top
+  // Normalize legacy hash URLs & /home to clean canonical paths while preserving deep links
   useEffect(() => {
     if ('scrollRestoration' in window.history) {
       window.history.scrollRestoration = 'manual';
     }
-    if (!isAdminPath() && window.location.hash && window.location.hash !== '#home') {
-      window.history.replaceState(null, '', '#home');
+    const parsed = parseLocationRoute();
+    const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
+    if (parsed.admin && pathname !== '/admin') {
+      window.history.replaceState(null, '', '/admin');
+    } else if (!parsed.admin) {
+      const canonicalPath = parsed.eventId
+        ? `/events/${parsed.eventId}`
+        : routeToPath(parsed.route);
+      if (window.location.hash || pathname === '/home') {
+        window.history.replaceState(null, '', canonicalPath);
+      }
     }
     window.scrollTo({ top: 0, behavior: 'auto' });
   }, []);
 
   useEffect(() => {
     const onUrlChange = () => {
-      const admin = isAdminPath();
-      setShowAdmin(admin);
-      if (!admin) {
-        const nextRoute = getHashRoute();
-        if (nextRoute !== activeRoute) navigateTo(nextRoute, false);
+      const parsed = parseLocationRoute();
+      setShowAdmin(parsed.admin);
+      if (!parsed.admin) {
+        setActiveEventId(parsed.eventId);
+        if (parsed.route !== activeRoute) navigateTo(parsed.route, false);
       }
     };
     window.addEventListener('hashchange', onUrlChange);
@@ -319,6 +375,7 @@ export default function App() {
           <EventsPage
             onOpenEvent={(eventId) => setActiveModal({ type: 'event', eventId })}
             onOpenRecap={(idx) => setActiveModal({ type: 'recap', idx })}
+            onEventChange={setActiveEventId}
           />
         )}
 

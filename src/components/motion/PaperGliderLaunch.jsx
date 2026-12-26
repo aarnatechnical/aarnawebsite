@@ -13,8 +13,10 @@ const LEG2_END = 0.76; // Small turnaround arc at top-right
 // Base opacity for hero elements waiting to be lit up by the glider's wake
 const WAKE_BASE_OPACITY = 0.16;
 
-// Perpendicular spacing (in SVG viewBox units) of the 3 trailing lines on the glider
-const GAS_LINE_OFFSETS = [-11.5, 0, 11.5];
+// Perpendicular spacing (in SVG viewBox units) of the 3 trailing lines relative to the middle line,
+// plus vertical offset of the middle line (y=78.9) from viewBox center (y=90)
+const GAS_LINE_SPREAD = [-11.5, 0, 11.5];
+const GAS_CENTER_OFFSET_Y = -11.1;
 
 // Natural heading angle of the glider illustration inside its 296x180 viewBox (degrees)
 const SVG_NATURAL_ANGLE_DEG = -14;
@@ -515,18 +517,16 @@ export default function PaperGliderLaunch({ introReady = true, onFlightStart }) 
       const ribbonBaseOpacity = clamp01(0.32 + state.thrust * 0.68) * bankFade * endFade;
 
       const ribbonWidths = [3.1 * unitPx, 4.4 * unitPx, 2.8 * unitPx];
+      // Continuously shift center offset across the 3D turnaround bank so all 3 ribbons stay glued to the tail lines
+      const bankCos = Math.cos((state.rotateY * Math.PI) / 180);
+      const centerShift = GAS_CENTER_OFFSET_Y * bankCos;
       for (let i = 0; i < 3; i += 1) {
         const pathEl = ribbonRefs.current[i];
         const gradEl = ribbonGradRefs.current[i];
         if (!pathEl || !gradEl) continue;
 
-        const d = buildRibbonPath(
-          curves,
-          tailS,
-          state.s,
-          GAS_LINE_OFFSETS[i] * unitPx,
-          backOffsetPx
-        );
+        const off = (GAS_LINE_SPREAD[i] + centerShift) * unitPx;
+        const d = buildRibbonPath(curves, tailS, state.s, off, backOffsetPx);
         pathEl.setAttribute('d', d);
         pathEl.setAttribute('stroke-width', Math.max(2.2, ribbonWidths[i]).toFixed(1));
         pathEl.setAttribute('stroke-opacity', (ribbonBaseOpacity * (i === 1 ? 0.92 : 0.72)).toFixed(3));
@@ -535,7 +535,6 @@ export default function PaperGliderLaunch({ introReady = true, onFlightStart }) 
         const ny = headPt.tx;
         const tnx = -tailPt.ty;
         const tny = tailPt.tx;
-        const off = GAS_LINE_OFFSETS[i] * unitPx;
         gradEl.setAttribute('x1', (tailPt.x - tailPt.tx * backOffsetPx + tnx * off).toFixed(1));
         gradEl.setAttribute('y1', (tailPt.y - tailPt.ty * backOffsetPx + tny * off).toFixed(1));
         gradEl.setAttribute('x2', (headPt.x - headPt.tx * backOffsetPx + nx * off).toFixed(1));
@@ -545,7 +544,7 @@ export default function PaperGliderLaunch({ introReady = true, onFlightStart }) 
       // Subtle cobalt slipstream ribbon echoing the girl's #5770F9 shirt during high-speed acceleration
       const cobaltPath = ribbonRefs.current[3];
       if (cobaltPath) {
-        const dCobalt = buildRibbonPath(curves, tailS, state.s, 4 * unitPx, backOffsetPx);
+        const dCobalt = buildRibbonPath(curves, tailS, state.s, (4 + centerShift) * unitPx, backOffsetPx);
         cobaltPath.setAttribute('d', dCobalt);
         cobaltPath.setAttribute('stroke-width', Math.max(2.2, 3.6 * unitPx).toFixed(1));
         cobaltPath.setAttribute('stroke-opacity', (ribbonBaseOpacity * state.thrust * 0.34).toFixed(3));

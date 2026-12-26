@@ -121,12 +121,12 @@ function MemberDetailWindow({ selection, onClose, onJumpToPortfolioWing, onOpenA
             <p className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-[#60a5fa] mb-1">
               {section.title}
             </p>
-            <h1
+            <h2
               id="tp-member-window-title"
               className="font-sans font-extrabold text-2xl sm:text-3xl tracking-[-0.03em] text-white leading-tight"
             >
               {displayName}
-            </h1>
+            </h2>
             <p className="font-serif italic text-xl sm:text-2xl text-white/95 mt-0.5 leading-snug">
               {member.role}
             </p>
@@ -208,7 +208,7 @@ export default function TeamPage({
       return;
     }
 
-    window.location.hash = 'portfolios';
+    onJumpToPortfolioWing('portfolios');
   };
 
   const groupPhoto = teamGroupPhotoDefault;

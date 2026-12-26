@@ -1,0 +1,25 @@
+{
+  "name": "AARNA — Official Freelancing Club of VBIT",
+  "short_name": "AARNA",
+  "description": "Student-led creative studio and freelancing collective at Vignana Bharathi Institute of Technology (VBIT), Hyderabad.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0E0E10",
+  "theme_color": "#FCFCFA",
+  "lang": "en-IN",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

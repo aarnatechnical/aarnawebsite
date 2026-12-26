@@ -164,7 +164,7 @@ export default function Footer({ onNavigate, onOpenApply }) {
               {navLinks.map((item) => (
                 <li key={item.route}>
                   <a
-                    href={`#${item.route}`}
+                    href={item.route === 'home' ? '/' : `/${item.route}`}
                     onClick={(e) => {
                       e.preventDefault();
                       onNavigate(item.route);

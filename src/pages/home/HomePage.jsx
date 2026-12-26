@@ -82,7 +82,7 @@ const HERO_CARDS_LEFT = [
 const HERO_CARDS_RIGHT = [
   {
     id: 'hero-card-4',
-    note: 'you, next Saturday?',
+    note: 'Turning Passions into Profits',
     wingId: 'events',
     wingLabel: 'Events',
     isRoute: true,
@@ -456,12 +456,12 @@ function MobileHeroImageWindow({ card, onClose }) {
             <span className="inline-block px-2.5 py-0.5 rounded-full bg-black/55 backdrop-blur-md border border-white/20 text-[9.5px] font-bold uppercase tracking-[0.16em] text-[#D4FF3F] mb-2">
               {card.wingLabel}
             </span>
-            <h1
+            <h2
               id="mob-hero-dialog-title"
               className="font-hand text-2xl text-white leading-snug"
             >
               {card.note}
-            </h1>
+            </h2>
             <p className="text-xs text-white/80 mt-1 leading-relaxed">
               {card.alt}
             </p>
@@ -695,7 +695,7 @@ function MobileHeroFan({ cards, onOpenCard, introReady = true }) {
         className="flex items-center justify-center gap-1.5 mb-2"
       >
         <span className="font-hand text-[22px] text-ink/90 leading-none">
-          you, next Saturday?
+          Turning Passions into Profits
         </span>
         <span className="text-base leading-none" aria-hidden="true">
           &#128064;
@@ -754,7 +754,7 @@ function ArchiveShutterCard({ item, onNavigate, tiltFrom = 0, className = '' }) 
   return (
     <motion.a
       ref={frameRef}
-      href="#gallery"
+      href="/gallery"
       onClick={(e) => {
         e.preventDefault();
         onNavigate('gallery');
@@ -1279,7 +1279,7 @@ export default function HomePage({
               </h2>
             </div>
             <a
-              href="#gallery"
+              href="/gallery"
               onClick={(e) => {
                 e.preventDefault();
                 onNavigate('gallery');
@@ -1324,7 +1324,7 @@ export default function HomePage({
             {ARCHIVE_PHOTOS.map((item) => (
               <a
                 key={item.id}
-                href="#gallery"
+                href="/gallery"
                 onClick={(e) => {
                   e.preventDefault();
                   onNavigate('gallery');
