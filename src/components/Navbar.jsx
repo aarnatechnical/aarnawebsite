@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { getDefaultRegisterEvent } from '../data/eventsData';
 
 const NAV_ITEMS = [
   { route: 'home', num: '01', label: 'Home' },
@@ -11,12 +12,17 @@ const NAV_ITEMS = [
 
 export default function Navbar({
   activeRoute,
+  activeEventMode,
   isDarkNav,
   mobileDrawerOpen,
   setMobileDrawerOpen,
   onNavigate,
+  onOpenRegister,
   onOpenApply,
 }) {
+  const registerEvent = getDefaultRegisterEvent();
+  const registerPath = registerEvent ? `/events/${registerEvent.id}/register` : '/events';
+  const isRegisterActive = activeRoute === 'events' && activeEventMode === 'register';
   const [mobileHidden, setMobileHidden] = useState(false);
   const lastScrollYRef = useRef(0);
 
@@ -75,9 +81,9 @@ export default function Navbar({
             </span>
           </a>
 
-          <nav className="flex items-center gap-1 h-full" aria-label="Primary">
+          <nav className="flex items-center gap-0.5 h-full" aria-label="Primary">
             {NAV_ITEMS.map((item) => {
-              const isAct = activeRoute === item.route;
+              const isAct = activeRoute === item.route && !isRegisterActive;
               return (
                 <a
                   key={item.route}
@@ -86,7 +92,7 @@ export default function Navbar({
                     e.preventDefault();
                     onNavigate(item.route);
                   }}
-                  className={`relative px-4 py-2 text-[13px] font-semibold tracking-[-0.01em] whitespace-nowrap transition-colors ${
+                  className={`relative px-3.5 py-2 text-[13px] font-semibold tracking-[-0.01em] whitespace-nowrap transition-colors ${
                     isAct
                       ? isDarkNav
                         ? 'text-paper'
@@ -101,7 +107,7 @@ export default function Navbar({
                     <motion.span
                       layoutId="nav-ink-underline"
                       transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                      className={`absolute left-4 right-4 bottom-0.5 h-[2px] rounded-full ${
+                      className={`absolute left-3.5 right-3.5 bottom-0.5 h-[2px] rounded-full ${
                         isDarkNav ? 'bg-vermilion' : 'bg-cobalt'
                       }`}
                     />
@@ -109,6 +115,31 @@ export default function Navbar({
                 </a>
               );
             })}
+            <a
+              href={registerPath}
+              onClick={(e) => {
+                e.preventDefault();
+                onOpenRegister?.();
+              }}
+              className={`relative px-3.5 py-2 text-[13px] font-semibold tracking-[-0.01em] whitespace-nowrap transition-colors ${
+                isRegisterActive
+                  ? isDarkNav
+                    ? 'text-paper'
+                    : 'text-vermilion'
+                  : isDarkNav
+                    ? 'text-paper/75 hover:text-paper'
+                    : 'text-vermilion hover:text-ink'
+              }`}
+            >
+              Register
+              {isRegisterActive && (
+                <motion.span
+                  layoutId="nav-ink-underline"
+                  transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  className="absolute left-3.5 right-3.5 bottom-0.5 h-[2px] rounded-full bg-vermilion"
+                />
+              )}
+            </a>
           </nav>
 
           <button
@@ -257,17 +288,28 @@ export default function Navbar({
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.32, duration: 0.4 }}
-              className="pt-4 border-t border-ink/10 space-y-3"
+              className="pt-4 border-t border-ink/10 space-y-2.5"
             >
+              <a
+                href={registerPath}
+                onClick={(e) => {
+                  e.preventDefault();
+                  setMobileDrawerOpen(false);
+                  onOpenRegister?.();
+                }}
+                className="block text-center w-full py-3.5 rounded-full bg-vermilion text-white font-semibold text-sm active:scale-[0.98] transition-transform shadow-[0_14px_28px_rgba(224,62,45,0.22)]"
+              >
+                Event Registration &rarr;
+              </a>
               <button
                 type="button"
                 onClick={() => {
                   setMobileDrawerOpen(false);
                   onOpenApply();
                 }}
-                className="w-full py-3.5 rounded-full bg-vermilion text-white font-semibold text-sm active:scale-[0.98] transition-transform shadow-[0_14px_28px_rgba(224,62,45,0.22)]"
+                className="w-full py-3 rounded-full bg-paper-soft border border-ink/12 text-ink font-semibold text-sm active:scale-[0.98] transition-transform"
               >
-                Get Updates &rarr;
+                Get Updates
               </button>
               <p className="text-center font-hand text-xl text-ink-muted leading-none">
                 turning passion into profits — campus studio 2026

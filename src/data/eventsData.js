@@ -41,6 +41,17 @@ export const upcomingEventsConfig = [
     pdfFilename: 'ANVAYA_2K27_Overview.pdf',
     pdfLabel: 'Download Overview PDF',
     pdfPages: 7,
+    registration: {
+      isOpen: false, // <-- Flip to true to enable team registration on /events/anvaya-2k27/register
+      idPrefix: 'ANV',
+      teamSize: 4,
+      feePerMember: 0, // <-- Set fee per member in INR (0 = free, skips QR/UTR payment step)
+      qrImageUrl: '', // <-- Add UPI QR image path, e.g. '/images/anvaya-qr.png'
+      whatsappLink: '', // <-- Shown to teams after approval & in acceptance email
+      maxTeams: 75,
+      allowedYears: ['2', '3', '4'],
+      coordinators: [], // <-- e.g. [{ name: 'Coordinator', phone: '9000000000' }]
+    },
     overview: {
       snapshot: [
         { label: 'Event Name', value: 'ANVAYA 2K27' },
@@ -186,6 +197,16 @@ export const upcomingEventsConfig = [
     pdfFilename: '',
     pdfLabel: '',
     pdfPages: 0,
+    registration: {
+      isOpen: false, // <-- Flip to true once E-SUMMIT registration opens
+      idPrefix: 'ESM',
+      teamSize: 3,
+      feePerMember: 0,
+      qrImageUrl: '',
+      whatsappLink: '',
+      allowedYears: ['1', '2', '3', '4'],
+      coordinators: [],
+    },
     overview: {
       snapshot: [
         { label: 'Event Name', value: 'E-SUMMIT' },
@@ -542,4 +563,11 @@ export function getEventById(id) {
   const done = conductedEventsData.find((e) => e.id === id);
   if (done) return { ...done, category: 'conducted' };
   return null;
+}
+
+export function getDefaultRegisterEvent() {
+  const open = upcomingEventsConfig.find((e) => e.registration?.isOpen);
+  if (open) return { ...open, category: 'upcoming' };
+  const fallback = upcomingEventsConfig.find((e) => e.registration) || upcomingEventsConfig[0];
+  return fallback ? { ...fallback, category: 'upcoming' } : null;
 }

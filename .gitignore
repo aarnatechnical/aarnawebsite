@@ -12,6 +12,25 @@ dist
 dist-ssr
 *.local
 
+# Environment & secrets
+.env
+*.env
+!.env.example
+
+# Databases & Python cache
+*.db
+*.db-shm
+*.db-wal
+*.sqlite*
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# Local reference archive (never commit)
+ignore/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

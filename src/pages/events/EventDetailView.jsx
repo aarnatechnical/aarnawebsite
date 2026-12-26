@@ -24,7 +24,7 @@ function SectionBlock({ eyebrow, title, children }) {
  * with Download PDF, inline PDF preview toggle, and explicit Back navigation
  * that restores the user's previous Events page filter and scroll state.
  */
-export default function EventDetailView({ event, onBack }) {
+export default function EventDetailView({ event, onBack, onRegister }) {
   const [showPdfPreview, setShowPdfPreview] = useState(false);
   const [showFullTeam, setShowFullTeam] = useState(false);
 
@@ -61,6 +61,16 @@ export default function EventDetailView({ event, onBack }) {
           </button>
 
           <div className="flex flex-wrap items-center gap-2">
+            {onRegister && (
+              <button
+                type="button"
+                onClick={onRegister}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-vermilion hover:bg-ink text-white text-xs font-semibold transition-colors shadow-sm cursor-pointer"
+              >
+                <span>Register Team</span>
+                <span aria-hidden="true">&rarr;</span>
+              </button>
+            )}
             {hasPdf && (
               <>
                 <button
@@ -747,16 +757,28 @@ export default function EventDetailView({ event, onBack }) {
             <span>Back to Events</span>
           </button>
 
-          {hasPdf && (
-            <a
-              href={event.pdfUrl}
-              download={event.pdfFilename || true}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-white border border-ink/15 hover:border-ink text-ink text-xs sm:text-sm font-semibold transition-colors"
-            >
-              <span>{event.pdfLabel || 'Download PDF'}</span>
-              <span aria-hidden="true">&darr;</span>
-            </a>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {onRegister && (
+              <button
+                type="button"
+                onClick={onRegister}
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-vermilion hover:bg-ink text-white text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+              >
+                <span>Register Team</span>
+                <span aria-hidden="true">&rarr;</span>
+              </button>
+            )}
+            {hasPdf && (
+              <a
+                href={event.pdfUrl}
+                download={event.pdfFilename || true}
+                className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-white border border-ink/15 hover:border-ink text-ink text-xs sm:text-sm font-semibold transition-colors"
+              >
+                <span>{event.pdfLabel || 'Download PDF'}</span>
+                <span aria-hidden="true">&darr;</span>
+              </a>
+            )}
+          </div>
         </div>
       </div>
     </motion.div>

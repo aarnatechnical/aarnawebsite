@@ -134,6 +134,7 @@ const SHARED_NAV_LINKS = [
   { href: '/', label: 'Home' },
   { href: '/team', label: 'Team' },
   { href: '/events', label: 'Events' },
+  { href: '/events/anvaya-2k27/register', label: 'Register' },
   { href: '/portfolios', label: 'Portfolios' },
   { href: '/gallery', label: 'Gallery' },
 ];
@@ -341,6 +342,49 @@ export const ROUTE_SEO = {
       links: SHARED_NAV_LINKS,
     },
   },
+  'events/anvaya-2k27/register': {
+    path: '/events/anvaya-2k27/register',
+    outputFile: 'events/anvaya-2k27/register.html',
+    inSitemap: true,
+    changefreq: 'weekly',
+    priority: '0.9',
+    title: 'Register for ANVAYA 2K27 | AARNA VBIT Event Portal',
+    description:
+      'Register your team of 4 for ANVAYA 2K27 (16–18 February 2027) at VBIT Hyderabad, download your QR entry pass, or check your team verification status.',
+    robots: DEFAULT_ROBOTS,
+    ogType: 'website',
+    ogImage: DEFAULT_OG_IMAGE,
+    ogImageAlt: 'ANVAYA 2K27 Team Registration Portal — AARNA VBIT',
+    ogImageWidth: '1200',
+    ogImageHeight: '630',
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'WebPage',
+          url: `${SITE_URL}/events/anvaya-2k27/register`,
+          name: 'ANVAYA 2K27 Registration | AARNA VBIT',
+          description:
+            'Official team registration and status verification portal for ANVAYA 2K27 hosted by AARNA at VBIT Hyderabad.',
+          isPartOf: { '@id': `${SITE_URL}/#website` },
+          inLanguage: 'en-IN',
+        },
+        makeBreadcrumb([
+          { name: 'Home', url: `${SITE_URL}/` },
+          { name: 'Events', url: `${SITE_URL}/events` },
+          { name: 'ANVAYA 2K27', url: `${SITE_URL}/events/anvaya-2k27` },
+          { name: 'Register', url: `${SITE_URL}/events/anvaya-2k27/register` },
+        ]),
+      ],
+    },
+    noscript: {
+      heading: 'ANVAYA 2K27 — Team Registration & Status Portal',
+      summary:
+        'Register your team of 4 for ANVAYA 2K27 (16–18 February 2027) at VBIT Hyderabad, submit payment details, download your entry pass with QR code, and check live verification status.',
+      extra: 'JavaScript is required to submit registrations and check status.',
+      links: SHARED_NAV_LINKS,
+    },
+  },
   'events/e-summit': {
     path: '/events/e-summit',
     outputFile: 'events/e-summit.html',
@@ -378,6 +422,47 @@ export const ROUTE_SEO = {
       summary:
         'Entrepreneurship summit details coming soon. Venue, schedule, speaker lineup, and registration links will be announced here.',
       extra: 'Follow @aarna.vbit for live updates.',
+      links: SHARED_NAV_LINKS,
+    },
+  },
+  'events/e-summit/register': {
+    path: '/events/e-summit/register',
+    outputFile: 'events/e-summit/register.html',
+    inSitemap: true,
+    changefreq: 'monthly',
+    priority: '0.7',
+    title: 'Register for E-SUMMIT (March 2027) | AARNA VBIT',
+    description:
+      'Registration and status verification portal for E-SUMMIT (March 2027) hosted by AARNA at VBIT Hyderabad.',
+    robots: DEFAULT_ROBOTS,
+    ogType: 'website',
+    ogImage: DEFAULT_OG_IMAGE,
+    ogImageAlt: 'E-SUMMIT Registration Portal — AARNA VBIT',
+    ogImageWidth: '1200',
+    ogImageHeight: '630',
+    jsonLd: {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'WebPage',
+          url: `${SITE_URL}/events/e-summit/register`,
+          name: 'E-SUMMIT Registration | AARNA VBIT',
+          isPartOf: { '@id': `${SITE_URL}/#website` },
+          inLanguage: 'en-IN',
+        },
+        makeBreadcrumb([
+          { name: 'Home', url: `${SITE_URL}/` },
+          { name: 'Events', url: `${SITE_URL}/events` },
+          { name: 'E-SUMMIT', url: `${SITE_URL}/events/e-summit` },
+          { name: 'Register', url: `${SITE_URL}/events/e-summit/register` },
+        ]),
+      ],
+    },
+    noscript: {
+      heading: 'E-SUMMIT — Team Registration & Status Portal',
+      summary:
+        'Register your team or check your existing registration status for E-SUMMIT (March 2027) hosted by AARNA at VBIT Hyderabad.',
+      extra: 'JavaScript is required to submit registrations and check status.',
       links: SHARED_NAV_LINKS,
     },
   },

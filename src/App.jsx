@@ -12,7 +12,7 @@ import Modals from './components/Modals';
 import AdminPage from './pages/admin/AdminPage';
 import Preloader from './components/motion/Preloader';
 
-import { getEventById } from './data/eventsData';
+import { getDefaultRegisterEvent, getEventById } from './data/eventsData';
 import { useDocumentSeo } from './seo/useDocumentSeo';
 
 const VALID_ROUTES = ['home', 'team', 'events', 'portfolios', 'gallery'];
@@ -23,7 +23,7 @@ function routeToPath(route) {
 
 function parseLocationRoute() {
   if (typeof window === 'undefined') {
-    return { admin: false, route: 'home', eventId: null };
+    return { admin: false, route: 'home', eventId: null, eventMode: null };
   }
 
   const pathname = window.location.pathname.replace(/\/+$/, '') || '/';
@@ -31,38 +31,50 @@ function parseLocationRoute() {
   const hashParts = hashRaw.split('/').filter(Boolean);
 
   if (pathname === '/admin' || hashParts[0] === 'admin') {
-    return { admin: true, route: 'home', eventId: null };
+    return { admin: true, route: 'home', eventId: null, eventMode: null };
   }
 
   if (pathname.startsWith('/events/')) {
-    const id = pathname.slice('/events/'.length).trim();
+    const parts = pathname.slice('/events/'.length).split('/').filter(Boolean);
+    const id = parts[0] || '';
     if (getEventById(id)) {
-      return { admin: false, route: 'events', eventId: id };
+      return {
+        admin: false,
+        route: 'events',
+        eventId: id,
+        eventMode: parts[1] === 'register' ? 'register' : 'detail',
+      };
     }
-    return { admin: false, route: 'events', eventId: null };
+    return { admin: false, route: 'events', eventId: null, eventMode: null };
   }
 
   const pathSeg = pathname.slice(1);
   if (VALID_ROUTES.includes(pathSeg)) {
-    return { admin: false, route: pathSeg, eventId: null };
+    return { admin: false, route: pathSeg, eventId: null, eventMode: null };
   }
 
   if (pathname === '/' && hashParts.length > 0) {
     if (hashParts[0] === 'events' && hashParts[1] && getEventById(hashParts[1])) {
-      return { admin: false, route: 'events', eventId: hashParts[1] };
+      return {
+        admin: false,
+        route: 'events',
+        eventId: hashParts[1],
+        eventMode: hashParts[2] === 'register' ? 'register' : 'detail',
+      };
     }
     if (VALID_ROUTES.includes(hashParts[0])) {
-      return { admin: false, route: hashParts[0], eventId: null };
+      return { admin: false, route: hashParts[0], eventId: null, eventMode: null };
     }
   }
 
-  return { admin: false, route: 'home', eventId: null };
+  return { admin: false, route: 'home', eventId: null, eventMode: null };
 }
 
 export default function App() {
   const [showAdmin, setShowAdmin] = useState(() => parseLocationRoute().admin);
   const [activeRoute, setActiveRoute] = useState(() => parseLocationRoute().route);
   const [activeEventId, setActiveEventId] = useState(() => parseLocationRoute().eventId);
+  const [activeEventMode, setActiveEventMode] = useState(() => parseLocationRoute().eventMode);
   const [isDarkNav, setIsDarkNav] = useState(false);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
 
@@ -109,7 +121,9 @@ export default function App() {
   const seoKey = showAdmin
     ? 'admin'
     : activeRoute === 'events' && activeEventId
-      ? `events/${activeEventId}`
+      ? activeEventMode === 'register'
+        ? `events/${activeEventId}/register`
+        : `events/${activeEventId}`
       : activeRoute;
   useDocumentSeo(seoKey);
 
@@ -120,8 +134,10 @@ export default function App() {
       setActiveRoute(target);
       if (target !== 'events') {
         setActiveEventId(null);
+        setActiveEventMode(null);
       } else if (pushHistory) {
         setActiveEventId(null);
+        setActiveEventMode(null);
       }
       setMobileDrawerOpen(false);
       setActiveModal(null);
@@ -139,6 +155,30 @@ export default function App() {
     [updateNavbarTheme]
   );
 
+  const openRegisterPage = useCallback(
+    (eventId) => {
+      const targetEvent = eventId ? getEventById(eventId) : getDefaultRegisterEvent();
+      if (!targetEvent) {
+        navigateTo('events');
+        return;
+      }
+      const nextPath = `/events/${targetEvent.id}/register`;
+      setActiveRoute('events');
+      setActiveEventId(targetEvent.id);
+      setActiveEventMode('register');
+      setMobileDrawerOpen(false);
+      setActiveModal(null);
+      if (window.location.pathname !== nextPath) {
+        window.history.pushState({ eventId: targetEvent.id, mode: 'register' }, '', nextPath);
+      }
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: 0, behavior: 'auto' });
+        updateNavbarTheme('events');
+      });
+    },
+    [navigateTo, updateNavbarTheme]
+  );
+
   // Normalize legacy hash URLs & /home to clean canonical paths while preserving deep links
   useEffect(() => {
     if ('scrollRestoration' in window.history) {
@@ -150,7 +190,9 @@ export default function App() {
       window.history.replaceState(null, '', '/admin');
     } else if (!parsed.admin) {
       const canonicalPath = parsed.eventId
-        ? `/events/${parsed.eventId}`
+        ? parsed.eventMode === 'register'
+          ? `/events/${parsed.eventId}/register`
+          : `/events/${parsed.eventId}`
         : routeToPath(parsed.route);
       if (window.location.hash || pathname === '/home') {
         window.history.replaceState(null, '', canonicalPath);
@@ -165,6 +207,7 @@ export default function App() {
       setShowAdmin(parsed.admin);
       if (!parsed.admin) {
         setActiveEventId(parsed.eventId);
+        setActiveEventMode(parsed.eventMode);
         if (parsed.route !== activeRoute) navigateTo(parsed.route, false);
       }
     };
@@ -341,10 +384,12 @@ export default function App() {
 
       <Navbar
         activeRoute={activeRoute}
+        activeEventMode={activeEventMode}
         isDarkNav={isDarkNav}
         mobileDrawerOpen={mobileDrawerOpen}
         setMobileDrawerOpen={setMobileDrawerOpen}
         onNavigate={navigateTo}
+        onOpenRegister={() => openRegisterPage()}
         onOpenApply={() => setActiveModal({ type: 'apply' })}
       />
 
@@ -375,7 +420,11 @@ export default function App() {
           <EventsPage
             onOpenEvent={(eventId) => setActiveModal({ type: 'event', eventId })}
             onOpenRecap={(idx) => setActiveModal({ type: 'recap', idx })}
-            onEventChange={setActiveEventId}
+            onEventChange={(id, mode) => {
+              setActiveEventId(id);
+              setActiveEventMode(mode || null);
+            }}
+            onShowToast={showToast}
           />
         )}
 

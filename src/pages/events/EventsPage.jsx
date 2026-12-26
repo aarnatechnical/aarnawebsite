@@ -12,35 +12,47 @@ import FloatingArtStage from '../../components/motion/FloatingArtStage';
 import ScrollInkThread from '../../components/motion/ScrollInkThread';
 import EventShowcaseCard from './EventShowcaseCard';
 import EventDetailView from './EventDetailView';
+import EventRegisterPage from './EventRegisterPage';
 import './EventsPage.css';
 
-function getEventIdFromLocation() {
-  if (typeof window === 'undefined') return null;
+function getEventRouteFromLocation() {
+  if (typeof window === 'undefined') return { eventId: null, mode: null };
   const pathname = window.location.pathname.replace(/\/+$/, '');
   if (pathname.startsWith('/events/')) {
-    const id = pathname.slice('/events/'.length).trim();
-    return getEventById(id) ? id : null;
+    const parts = pathname.slice('/events/'.length).split('/').filter(Boolean);
+    const id = parts[0] || '';
+    if (getEventById(id)) {
+      return { eventId: id, mode: parts[1] === 'register' ? 'register' : 'detail' };
+    }
+    return { eventId: null, mode: null };
   }
   const raw = window.location.hash.replace(/^#\/?/, '');
-  if (!raw.startsWith('events/')) return null;
-  const id = raw.slice('events/'.length).trim();
-  return getEventById(id) ? id : null;
+  if (raw.startsWith('events/')) {
+    const parts = raw.slice('events/'.length).split('/').filter(Boolean);
+    const id = parts[0] || '';
+    if (getEventById(id)) {
+      return { eventId: id, mode: parts[1] === 'register' ? 'register' : 'detail' };
+    }
+  }
+  return { eventId: null, mode: null };
 }
 
-export default function EventsPage({ onEventChange }) {
+export default function EventsPage({ onEventChange, onShowToast }) {
   const [activeFilter, setActiveFilter] = useState('all');
-  const [selectedEventId, setSelectedEventId] = useState(getEventIdFromLocation);
+  const [eventRoute, setEventRoute] = useState(getEventRouteFromLocation);
+  const selectedEventId = eventRoute.eventId;
+  const selectedMode = eventRoute.mode;
 
   // Remember exact previous Events page state so "Back to Events" restores it cleanly
   const savedStateRef = useRef({ filter: 'all', scrollY: 0 });
 
   useEffect(() => {
-    onEventChange?.(selectedEventId);
-  }, [selectedEventId, onEventChange]);
+    onEventChange?.(selectedEventId, selectedMode);
+  }, [selectedEventId, selectedMode, onEventChange]);
 
   useEffect(() => {
     const syncFromLocation = () => {
-      setSelectedEventId(getEventIdFromLocation());
+      setEventRoute(getEventRouteFromLocation());
     };
     window.addEventListener('hashchange', syncFromLocation);
     window.addEventListener('popstate', syncFromLocation);
@@ -56,10 +68,25 @@ export default function EventsPage({ onEventChange }) {
         filter: activeFilter,
         scrollY: window.scrollY,
       };
-      setSelectedEventId(eventId);
+      setEventRoute({ eventId, mode: 'detail' });
       const nextPath = `/events/${eventId}`;
       if (window.location.pathname !== nextPath) {
-        window.history.pushState({ eventId }, '', nextPath);
+        window.history.pushState({ eventId, mode: 'detail' }, '', nextPath);
+      }
+    },
+    [activeFilter]
+  );
+
+  const openEventRegister = useCallback(
+    (eventId) => {
+      savedStateRef.current = {
+        filter: activeFilter,
+        scrollY: window.scrollY,
+      };
+      setEventRoute({ eventId, mode: 'register' });
+      const nextPath = `/events/${eventId}/register`;
+      if (window.location.pathname !== nextPath) {
+        window.history.pushState({ eventId, mode: 'register' }, '', nextPath);
       }
     },
     [activeFilter]
@@ -68,7 +95,7 @@ export default function EventsPage({ onEventChange }) {
   const handleBackToEvents = useCallback(() => {
     const prev = savedStateRef.current;
     setActiveFilter(prev.filter || 'all');
-    setSelectedEventId(null);
+    setEventRoute({ eventId: null, mode: null });
     if (window.location.pathname !== '/events') {
       window.history.pushState(null, '', '/events');
     }
@@ -81,10 +108,27 @@ export default function EventsPage({ onEventChange }) {
 
   const selectedEvent = getEventById(selectedEventId);
 
+  if (selectedEvent && selectedMode === 'register') {
+    return (
+      <section id="page-events">
+        <EventRegisterPage
+          event={selectedEvent}
+          onBackToEvents={handleBackToEvents}
+          onOpenOverview={() => openEventDetail(selectedEvent.id)}
+          onShowToast={onShowToast}
+        />
+      </section>
+    );
+  }
+
   if (selectedEvent) {
     return (
       <section id="page-events">
-        <EventDetailView event={selectedEvent} onBack={handleBackToEvents} />
+        <EventDetailView
+          event={selectedEvent}
+          onBack={handleBackToEvents}
+          onRegister={selectedEvent.registration?.isOpen ? () => openEventRegister(selectedEvent.id) : undefined}
+        />
       </section>
     );
   }
@@ -247,6 +291,26 @@ export default function EventsPage({ onEventChange }) {
                               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#fef2f2] border border-[#fecaca] text-[#dc2626] text-[10px] font-extrabold uppercase tracking-[0.14em] shrink-0">
                                 <span className="ep-live-dot" aria-hidden="true" />
                                 <span>{ev.liveLabel || 'LIVE NOW'}</span>
+                              </span>
+                            )}
+                            {ev.registration?.isOpen && (
+                              <span
+                                role="button"
+                                tabIndex={0}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openEventRegister(ev.id);
+                                }}
+                                onKeyDown={(e) => {
+                                  if (e.key === 'Enter' || e.key === ' ') {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    openEventRegister(ev.id);
+                                  }
+                                }}
+                                className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#0e0e10] text-white hover:bg-[#E03E2D] text-[9.5px] font-bold uppercase tracking-[0.12em] shrink-0 transition-colors cursor-pointer"
+                              >
+                                Register &rarr;
                               </span>
                             )}
                             {ev.pdfUrl && (
